@@ -1,0 +1,3418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PayZapp - Prototype</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#DBF0FF"/>
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden; /* Prevent body scroll, handled by internal container */
+            background-color: #F0F8FF; /* Match theme */
+        }
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+            background-color: #F0F8FF;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        input, textarea {
+            -webkit-user-select: auto;
+            -moz-user-select: auto;
+            -ms-user-select: auto;
+            user-select: auto;
+        }
+        .mobile-container {
+            width: 100%;
+            max-width: 414px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            background-color: #F0F8FF;
+        }
+        /* --- SCROLLABLE CONTENT AREA --- */
+        .main-scroll-view {
+            flex: 1;
+            min-height: 0; 
+            overflow-y: auto;
+            overflow-x: hidden;
+            position: relative; 
+            
+            /* --- SMOOTH SCROLLING FIXES --- */
+            -webkit-overflow-scrolling: touch; 
+            scroll-behavior: smooth;
+            overscroll-behavior-y: contain; 
+            will-change: transform; 
+            
+            /* --- SNAP SCROLLING --- */
+            /* Start with mandatory for the header, JS will toggle it off for the list */
+            scroll-snap-type: y mandatory;
+            
+            scroll-padding-top: 0; 
+            
+            padding-top: 80px; 
+            padding-bottom: 140px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1; 
+        }
+        /* Removed .scroll-snap-point class as we use element-based snapping now */
+        /* Hide scrollbar */
+        .main-scroll-view::-webkit-scrollbar {
+            display: none;
+        }
+        .main-scroll-view {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px;
+            color: #333;
+            flex-shrink: 0;
+        }
+        /* Fixed Header for Amount Screen */
+        .amount-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px; /* Define explicit height */
+            box-sizing: border-box;
+            z-index: 50; 
+            background: transparent; 
+            pointer-events: none; 
+            transition: background-color 0.2s ease, border-bottom 0.2s ease;
+        }
+        
+        .amount-header > * {
+            pointer-events: auto; 
+        }
+        /* Active Sticky State for Main Header */
+        #amount-screen.is-sticky .amount-header {
+            position: fixed; /* Fix it to top */
+            background-color: #F0F8FF; /* Solid background matches page */
+            pointer-events: auto; /* Catch clicks */
+        }
+        .header-icons {
+            display: flex;
+            gap: 24px;
+        }
+        .header .material-icons-round {
+            font-size: 28px;
+            color: #252E39;
+        }
+        main {
+            padding: 0 24px;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2328;
+            margin: 8px 0 24px;
+        }
+        .transfer-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .btn-transfer {
+            flex: 1;
+            padding: 12px;
+            border: 1.5px solid #C4E6FF;
+            background-color: #DCEFFF;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1A3C63;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .search-container {
+            display: flex;
+            align-items: center;
+            background-color: #FFFFFF;
+            border-radius: 14px;
+            padding: 0 16px;
+            margin-bottom: 24px;
+            border: 1.6px solid #cfd8e3;
+            box-shadow: 0px 4px 18px 0px rgba(22, 27, 33, 0.04);
+            transition: border-color 0.2s ease-in-out, background-color 0.2s ease-in-out;
+        }
+        .search-container:focus-within {
+            border: 1.6px solid #3D9EFF;
+        }
+        .search-icon {
+            color: #5f6368;
+            margin-right: 8px;
+        }
+        .search-input {
+            border: none;
+            background: transparent;
+            padding: 16px 0;
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+            width: 100%;
+            outline: none;
+        }
+        .search-input::placeholder {
+            color: #80868b;
+        }
+        .suggestions-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #252E39;
+            margin: 0 0 16px;
+        }
+        .suggestions-list {
+            display: flex;
+            flex-direction: column;
+        }
+        .contact-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+        .avatar-container {
+            position: relative;
+            margin-right: 16px;
+        }
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+        }
+        .payment-app-icon {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+        .contact-details {
+            display: flex;
+            flex-direction: column;
+        }
+        .contact-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0066B4;
+            margin: 0 0 6px;
+        }
+        .transaction-info {
+            font-size: 14px;
+            color: #5f6368;
+            margin: 0;
+            font-weight: 500;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: transparent;
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            flex-direction: column;
+        }
+        @keyframes fade-up {
+            from {
+            opacity: 0;
+            transform: translateY(20px);
+            }
+            to {
+            opacity: 1;
+            transform: translateY(0);
+            }
+        }
+        #amount-screen {
+            transform: translateY(100%);
+            /* Base background */
+            background: linear-gradient(to bottom, #DBF0FF 0%, #FFFFFF 40%);
+        }
+        #amount-screen.active {
+            transform: translateY(0);
+        }
+        #contact-screen {
+            background: linear-gradient(to bottom, #DBF0FF 0%, #FFFFFF 40%);
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        #contact-screen.active {
+            opacity: 1;
+        }
+        #contact-screen .anim-fade-up {
+            opacity: 0;
+        }
+        #contact-screen.active .anim-fade-up {
+            animation: fade-up 0.7s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        }
+        #contact-screen.active .title { animation-delay: 0.1s; }
+        #contact-screen.active .transfer-buttons { animation-delay: 0.15s; }
+        #contact-screen.active .search-container { animation-delay: 0.2s; }
+        #contact-screen.active .suggestions-title { animation-delay: 0.25s; }
+        #contact-screen.active .contact-item:nth-child(1) { animation-delay: 0.3s; }
+        #contact-screen.active .contact-item:nth-child(2) { animation-delay: 0.35s; }
+        #contact-screen.active .contact-item:nth-child(3) { animation-delay: 0.4s; }
+        .last-transaction-pill {
+            position: relative;
+            background-color: #FFFFFF;
+            color: #0F4A8A; 
+            padding: 8px 16px;
+            border-radius: 20px; 
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid #DCEFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            transition: opacity 0.3s ease-out, transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+            z-index: 3;
+            text-align: center;
+        }
+        .last-transaction-pill::before {
+            display: none;
+        }
+        .history-swipe-indicator {
+            display: none; 
+        }
+        /* Container for the main payment input card */
+        .payment-details-card {
+            background-color: transparent; 
+            margin: 20px 0px 0;
+            border-radius: 0;
+            box-shadow: none; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px; 
+            position: relative;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            will-change: transform, opacity;
+            z-index: 5;
+            height: auto; 
+            flex-shrink: 0; 
+            
+            /* Snap Point 1: Top View */
+            /* Snap such that the element starts 80px (Header height) + 20px (Margin) from top */
+            scroll-snap-align: start;
+            scroll-margin-top: 100px; 
+        }
+        /* --- STICKY MINI HEADER --- */
+        .sticky-header-panel {
+            position: fixed;
+            top: 52px; /* Pill positioned 52px from top */
+            left: 0;
+            width: 100%;
+            height: 70px;
+            background-color: #F0F8FF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 24px;
+            box-sizing: border-box;
+            z-index: 49;
+            opacity: 0; /* Controlled by JS */
+            pointer-events: none; /* Controlled by JS */
+            /* Transform handled by JS for smart animate */
+            border-bottom: 1px solid rgba(0,0,0,0);
+        }
+        .sticky-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #FFFFFF;
+            padding: 8px 16px;
+            border-radius: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .sticky-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: #252E39;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .sticky-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .sticky-name {
+            font-size: 14px;
+            color: #1F2937;
+            font-weight: 500;
+            line-height: 1;
+        }
+        .sticky-dot {
+            font-size: 14px;
+            color: #9CA3AF;
+            line-height: 1;
+        }
+        .sticky-amount {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1F2937;
+            line-height: 1;
+        }
+        #amount-screen.is-sticky .sticky-header-panel {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        
+        #amount-screen.is-sticky .payment-details-card {
+            opacity: 0;
+            pointer-events: none;
+            /* No scale transform for snap effect, just hide */
+        }
+        /* Active Sticky State for Main Header */
+        #amount-screen.is-sticky .amount-header {
+            position: fixed; 
+            background-color: #F0F8FF; 
+            pointer-events: auto; 
+            border-bottom: 1px solid transparent; /* Optional border */
+        }
+        .drag-handle {
+            display: none;
+        }
+        .profile-pic-large {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #252E39;
+            transition: all 0.3s ease;
+        }
+        .recipient-display-name {
+            font-size: 14px;
+            font-weight: 400;
+            color: #5A6C80;
+            margin: 0;
+            transition: all 0.3s ease;
+        }
+        .recipient-banking-name {
+            font-size: 16px; 
+            color: #252E39;
+            margin: 4px 0 12px;
+            font-weight: 600;
+            text-transform: none; 
+            transition: none !important;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            justify-content: center;
+        }
+        .recipient-banking-name::after {
+            content: 'verified'; 
+            font-family: 'Material Icons Round';
+            color: #28AF61;
+            font-size: 14px; /* Updated to 14px */
+            font-weight: normal;
+            text-transform: none;
+        }
+        .recipient-upi {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            font-weight: 400;
+            color: #475769;
+        }
+        .upi-app-icon {
+            width: 16px;
+            height: 16px;
+        }
+        .amount-input-display {
+            display: flex;
+            align-items: center;
+            margin: 24px 0 8px 0; /* Updated bottom margin to 8px */
+            transition: all 0.3s ease;
+        }
+        .rupee-symbol {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111;
+        }
+        #amount-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111;
+            min-width: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #amount-value.default-zero {
+            color: #C6D2E0;
+        }
+        .cursor {
+            width: 2.5px;
+            height: 36px;
+            background-color: #3D9EFF;
+            margin: 0 2px;
+            animation: blink 1s infinite;
+            transition: opacity 0.2s ease-out;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        #amount-screen.history-visible .cursor,
+        #amount-screen.payment-mode-visible .cursor,
+        #amount-screen.note-input-active .cursor {
+            opacity: 0;
+            animation: none;
+            background-color: #fff;
+        }
+        .note-container {
+            width: 100%;
+            margin-top: 0px; 
+            padding: 0 24px;
+            box-sizing: border-box;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        .add-note-link {
+            margin: 0 auto;
+            text-align: center;
+            align-items: center;
+            justify-content: center;
+            background-color: #EBF5FF;
+            padding: 8px 16px; /* Matched padding */
+            border-radius: 20px;
+            color: #4B5563; 
+            font-weight: 500;
+            font-size: 13px; /* Slightly adjusted for better fit */
+            text-decoration: none;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-flex;
+            position: relative;
+            height: 34px; /* Fixed height for consistency */
+            box-sizing: border-box;
+        }
+        .add-note-link .material-icons-round {
+            font-size: 18px;
+            margin-right: 4px;
+        }
+        .note-container.note-added .add-note-link {
+            color: #4B5563;
+        }
+        .note-input-area {
+            width: auto;
+            min-width: 100px;
+            max-width: 200px; /* Limit width */
+            height: 34px; /* Match link height */
+            border: none;
+            background-color: #EBF5FF;
+            border-radius: 20px;
+            padding: 0 16px; /* Horizontal padding only, let line-height handle vertical */
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px; /* Match link font size */
+            font-weight: 500;
+            color: #4B5563; /* Match text color */
+            text-align: center;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            margin: 0 auto;
+            outline: none; /* Remove default blue outline */
+            caret-color: #1D86FF; /* Blue cursor */
+        }
+        
+        /* Style the placeholder to look exactly like the link text */
+        .note-input-area::placeholder {
+            color: #4B5563;
+            opacity: 1;
+        }
+        .note-input-area:focus {
+            outline: none;
+            background-color: #EBF5FF; /* Ensure background stays same */
+        }
+        .note-input-active .add-note-link {
+            display: none; /* Use display none instead of opacity to prevent layout issues */
+        }
+        .note-input-active .note-input-area {
+            display: block;
+            opacity: 1;
+        }
+        /* --- ACTION FOOTER (Numpad) --- */
+        .action-footer {
+            background-color: #fff;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 20;
+            /* Normal state: visible */
+            transform: translateY(0);
+            transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            padding-bottom: 24px; /* Safety padding for bottom */
+        }
+        /* Only hide footer when payment mode is visible. KEEP visible for note input */
+        #amount-screen.payment-mode-visible .action-footer {
+            transform: translateY(100%);
+        }
+        /* When note is active, hide proceed button and numpad, show qwerty */
+        #amount-screen.note-input-active #proceed-button,
+        #amount-screen.note-input-active .numpad {
+            display: none;
+        }
+        #amount-screen.note-input-active .qwerty-keyboard {
+            display: flex;
+        }
+        .proceed-btn {
+            width: calc(100% - 48px);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            margin: 0 24px 16px;
+            transition: background-color 0.2s ease, transform 0.07s ease-out;
+            height: 52px;
+        }
+        /* ... existing btn styles ... */
+        .proceed-btn.is-tapped {
+            transform: scale(0.95);
+        }
+        .proceed-btn:disabled {
+            background-color: #CDD7E1;
+            color: #FFFFFF;
+            cursor: not-allowed;
+        }
+        .proceed-btn:enabled {
+            background-color: #1D86FF;
+            color: #FFFFFF;
+        }
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0;
+            background-color: #FFFFFF;
+            padding: 8px 8px 20px 8px; /* Reduced bottom padding */
+            transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.3s ease;
+        }
+        .numpad-key {
+            background-color: transparent;
+            border: none;
+            font-size: 28px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            color: #252E39;
+            padding: 16px 0; /* Reduced vertical padding */
+            border-radius: 16px;
+            cursor: pointer;
+            transition: background-color 0.1s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .numpad-key:active {
+            background-color: #F2F8FF;
+            transform: scale(0.95);
+        }
+        .numpad-key-multi {
+            display: flex;
+            align-items: center;
+            justify-content: space-evenly;
+            width: 100%;
+        }
+        .numpad-key.small {
+            font-size: 28px;
+            width: auto;
+            flex: 1;
+            padding: 16px 0; /* Match reduced padding */
+        }
+        #numpad-backspace .material-icons-round {
+            font-size: 26px;
+            color: #111;
+        }
+        .recipient-upi-marquee {
+            height: 22px; /* Slightly increased to fit 14px text cleanly, but strictly fixed */
+            overflow: hidden;
+            transition: opacity 0.2s ease;
+            position: relative;
+        }
+        .marquee-track {
+            animation: pausing-scroll 5s ease-in-out infinite;
+        }
+        @keyframes pausing-scroll {
+            0% { transform: translateY(0%); }
+            40% { transform: translateY(0%); }
+            50% { transform: translateY(-33.33%); }
+            90% { transform: translateY(-33.33%); }
+            100% { transform: translateY(-66.66%); }
+        }
+        .recipient-upi {
+            height: 22px; /* Match container height exactly */
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center; /* Ensure content is centered */
+            gap: 4px;
+            font-size: 14px;
+            font-weight: 400;
+            color: #475769;
+            padding: 0; /* Remove padding to prevent height calculation issues */
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Adjust icon size slightly to fit the new strict line height if needed */
+        .upi-app-icon {
+            width: 14px;
+            height: 14px;
+            object-fit: contain;
+        }
+        .marquee-track {
+            animation: pausing-scroll 5s ease-in-out infinite;
+        }
+        @keyframes pausing-scroll {
+            0% { transform: translateY(0%); }
+            40% { transform: translateY(0%); }
+            50% { transform: translateY(-33.33%); }
+            90% { transform: translateY(-33.33%); }
+            100% { transform: translateY(-66.66%); }
+        }
+        /* --- SIMULATED QWERTY KEYBOARD --- */
+        .qwerty-keyboard {
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            background-color: #D1D5DB; /* iOS Keyboard Gray */
+            padding: 10px 4px 30px 4px;
+            gap: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .qwerty-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+        }
+        .qwerty-key {
+            background-color: #FFFFFF;
+            border-radius: 5px;
+            color: #000;
+            font-size: 20px;
+            font-weight: 400;
+            height: 44px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 0px #888;
+            cursor: pointer;
+            max-width: 34px; /* Limit width for standard keys */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+        }
+        .qwerty-key:active {
+            background-color: #E5E7EB;
+        }
+        .qwerty-key.wide {
+            max-width: none;
+            flex: 1.5;
+            background-color: #ACB4BC; /* Function key color */
+        }
+        
+        .qwerty-key.space {
+            max-width: 200px;
+            flex: 5;
+        }
+        .qwerty-key.action-blue {
+            background-color: #1D86FF;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        @keyframes new-digit-entry {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .new-digit-anim {
+            display: inline-block;
+            opacity: 0;
+            animation: new-digit-entry 0.3s ease-out forwards;
+        }
+        @keyframes wobble-error {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .input-limit-wobble {
+            animation: wobble-error 0.3s ease-in-out;
+        }
+        .history-panel {
+            padding: 72px 24px 24px 24px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            box-sizing: border-box;
+            z-index: 1;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        #amount-screen.history-visible .history-panel {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .history-item {
+            display: flex;
+            align-items: center;
+            background-color: #fff;
+            padding: 16px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+        }
+        .pay-again-btn {
+            display: none;
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: #1D86FF;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            padding: 8px;
+        }
+        .history-item.sent .pay-again-btn {
+            display: block;
+        }
+        .history-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 16px;
+        }
+        .history-icon .material-icons-round {
+            font-size: 20px;
+        }
+        .history-icon.received {
+            background-color: #C5EFC8;
+            color: #1B8632;
+        }
+        .history-icon.sent {
+            background-color: #C4E6FF;
+            color: #1F71CF;
+        }
+        .history-details p {
+            margin: 2px 0px 0px 0px;
+        }
+        .history-amount {
+            font-weight: 600;
+            color: #252E39;
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+        .history-timestamp {
+            font-size: 13px;
+            color: #5f6368;
+        }
+        #amount-screen.history-visible .action-footer,
+        #amount-screen.history-visible .payment-selection-container {
+            transform: translateY(100%) !important;
+        }
+        #amount-screen.history-visible .payment-details-card {
+            transform: translateY(312px);
+        }
+        #amount-screen.history-visible .last-transaction-pill{
+            content: '';
+            opacity: 0;
+            transform: scale(2.2) translateY(30px);
+        }
+        #amount-screen.history-visible .last-transaction-pill .pill-text {
+            opacity: 0;
+        }
+        #amount-screen.history-visible .last-transaction-pill::before {
+            opacity: 0;
+        }
+        #amount-screen.history-visible .history-swipe-indicator {
+            opacity: 0;
+        }
+        #amount-screen.history-visible .history-item {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #amount-screen.history-visible .history-item:nth-child(1) { transition-delay: 0.16s; }
+        #amount-screen.history-visible .history-item:nth-child(2) { transition-delay: 0.20s; }
+        #amount-screen.history-visible .history-item:nth-child(3) { transition-delay: 0.24s; }
+        #amount-screen.history-visible .history-item:nth-child(4) { transition-delay: 0.28s; }
+        #amount-screen.history-visible .history-item:nth-child(5) { transition-delay: 0.32s; }
+        #amount-screen.history-visible .swipe-handle .handle-icon {
+            transform: rotate(180deg);
+        }
+        #amount-screen.history-visible .swipe-handle .handle-text {
+            opacity: 0;
+        }
+        #amount-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #DBF0FF 0%, #FFFFFF 100%);
+            opacity: 0;
+            z-index: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        #amount-screen.history-visible::before {
+            opacity: 1;
+        }
+        .view-more-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background-color: transparent;
+            border: none;
+            padding: 12px;
+            border-radius: 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1D86FF;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+        }
+        #amount-screen.history-visible .view-more-btn {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: 0.28s;
+        }
+        /* ----- PAYMENT SELECTION CONTAINER (INLINE) ----- */
+        .payment-selection-container {
+            /* Now part of the scroll flow */
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 0px; 
+            padding: 24px 24px 0 24px; 
+            
+            /* Initial State: Hidden */
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            /* Snap Point 2: List View */
+            scroll-snap-align: start;
+            
+            /* CRITICAL FIX for Hiding Behind Header:
+               We want this element to snap exactly below the Sticky Header.
+               Main Header (80px) + Sticky Header (70px) = 150px.
+               Setting scroll-margin-top to 150px tells the browser:
+               "When snapping here, place the top of this element 150px down from the viewport top."
+            */
+            scroll-margin-top: 150px; 
+        }
+        /* Show when active */
+        #amount-screen.payment-mode-visible .payment-selection-container {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 16px;
+            margin-top: 24px;
+        }
+        
+        .section-header.first {
+            margin-top: 0;
+        }
+        .section-label {
+            font-size: 12px; /* Updated to 12px */
+            font-weight: 700; /* Bold */
+            color: #7A8B9F; /* Updated color */
+            letter-spacing: 0.16em; /* 16% character spacing */
+            text-transform: uppercase;
+            margin: 0;
+        }
+        .payment-card {
+            background-color: #FFFFFF;
+            border: 1px solid #D2E7FF; /* Updated border color */
+            border-radius: 20px; /* Updated radius */
+            padding: 20px;
+            margin-bottom: 16px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            overflow: hidden; 
+            box-shadow: 0 2px 20px 0 rgba(22, 27, 33, 0.03); /* Updated shadow */
+        }
+        .payment-card:active {
+            transform: scale(0.98);
+        }
+        .card-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px; /* Updated padding: 12px top/bottom, 16px left/right */
+            margin: -20px -20px 16px -20px; 
+            width: calc(100% + 40px);
+            border-radius: 20px 20px 0 0; /* Match new card radius */
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .card-badge .material-icons-round {
+            font-size: 16px; 
+        }
+        .badge-green {
+            background: linear-gradient(90deg, #F0FDF4 0%, #FFFFFF 100%);
+            color: #166534; 
+        }
+        .badge-teal {
+            background: linear-gradient(90deg, #F0FDFA 0%, #FFFFFF 100%);
+            color: #0F766E;
+        }
+        .badge-blue {
+            background: linear-gradient(90deg, #EFF6FF 0%, #FFFFFF 100%);
+            color: #1D4ED8;
+        }
+        .card-content-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-top: 0;
+            width: 100%;
+        }
+        .card-left {
+            display: flex;
+            gap: 8px; /* Updated gap to 8px */
+            align-items: flex-start; /* Changed to flex-start to align with top of text block if multiline, or center if preferred */
+            flex: 1;
+        }
+        .bank-logo-box {
+            width: 40px; /* Updated to 40px */
+            height: 40px; /* Updated to 40px */
+            border-radius: 12px; /* Updated radius to 12px */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #fff;
+            border: 0.5px solid #E5E5E5; /* Updated stroke */
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .bank-logo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .zapp-logo-placeholder {
+            width: 40px; /* Updated to 40px */
+            height: 40px; /* Updated to 40px */
+            border: 4px solid #EF4444; 
+            position: relative;
+            border-radius: 12px; /* Updated radius to 12px */
+            background: #fff;
+            box-sizing: border-box;
+        }
+        .zapp-logo-placeholder::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 14px;
+            height: 14px;
+            background-color: #3B82F6; 
+        }
+        .card-text {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 42px; /* Center with icon */
+        }
+        .card-title {
+            color: #161B21; /* Updated color to #161B21 */
+            font-feature-settings: 'liga' off, 'clig' off;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px; 
+            font-style: normal;
+            font-weight: 600; 
+            line-height: 140%; 
+            margin: 0 0 2px 0;
+        }
+        .card-subtitle {
+            font-size: 13px;
+            color: #4B5563;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 400;
+        }
+        /* Small Rupay logo style */
+        .rupay-logo-small {
+            height: 8px; /* Updated to 8px */
+            vertical-align: middle;
+            margin-left: 4px;
+        }
+        .upi-logo-small {
+            height: 9px;
+            vertical-align: middle;
+            opacity: 0.8;
+        }
+        .fees-info {
+            font-size: 12px;
+            color: #6B7280;
+            margin-top: 14px;
+            border-top: 1px solid #EBF4FF; /* Updated border color to #EBF4FF */
+            padding-top: 10px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 4px; /* Updated gap to 4px */
+            font-weight: 500;
+        }
+        /* Wrapper for Balance Link to handle the separator line */
+        .balance-info {
+            margin-top: 14px;
+            border-top: 1px solid #EBF4FF;
+            padding-top: 10px;
+            width: 100%;
+            display: flex;
+        }
+        .balance-link {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1D86FF;
+            margin-top: 0; /* Margin handled by container now */
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        .balance-link .material-icons-round {
+            font-size: 18px;
+            margin-left: -2px;
+        }
+        /* Custom Radio Button - Fixed Size & Alignment */
+        .custom-radio {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #D1D5DB;
+            position: relative;
+            flex-shrink: 0;
+            margin-top: 10px; /* Align with title roughly */
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+        .payment-card.selected {
+            border-color: #1D86FF; /* Only border color changes to indicate selection */
+            background-color: #FFFFFF; /* Same background as unselected */
+            box-shadow: 0 2px 20px 0 rgba(22, 27, 33, 0.03); /* Same shadow as unselected */
+        }
+        
+        .payment-card.selected .custom-radio {
+            border: 6px solid #1D86FF; /* Thick border creates the "dot" effect */
+            background-color: #FFFFFF;
+        }
+        
+        /* Remove pseudo-element approach for simpler "border-width" animation */
+        .payment-card.selected .custom-radio::after {
+            display: none; 
+        }
+        /* Unavailable State - Matched to Image */
+        .payment-card.unavailable {
+            border-radius: 20px;
+            border: 1px solid #D2E7FF;
+            background: #FFF;
+            box-shadow: 0 2px 20px 0 rgba(22, 27, 33, 0.03);
+            
+            /* Remove global opacity so text is sharp */
+            opacity: 1;
+            pointer-events: none; /* Keep unclickable */
+        }
+        /* Gray out just the logo */
+        .payment-card.unavailable .bank-logo-box {
+            filter: grayscale(1);
+            opacity: 0.8;
+        }
+        /* Mute the title slightly */
+        .payment-card.unavailable .card-title {
+            color: #6B7280; 
+        }
+        
+        .payment-card.unavailable .card-subtitle {
+            color: #9CA3AF;
+        }
+        /* Make the limit message prominent and dark as per image */
+        .payment-card.unavailable .fees-info {
+            color: #364251; /* Updated to #364251 */
+            font-weight: 500;
+            border-top: 1px solid #E5E7EB; /* Lighter separator */
+        }
+        
+        .payment-card.unavailable .fees-info .material-icons-round {
+            color: #364251; /* Updated to #364251 */
+        }
+        .add-new-btn {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #1D86FF;
+            font-size: 14px;
+            font-weight: 700;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            margin: 0;
+        }
+        /* Sheet Extra Content - REMOVED OPACITY so it looks active */
+        .sheet-extra-content {
+            opacity: 1; /* Changed from 0.3 to 1 */
+            transition: opacity 0.5s ease;
+        }
+        
+        /* Fully visible on scroll */
+        #amount-screen.is-sticky .sheet-extra-content {
+            opacity: 1;
+        }
+        /* --- FIXED FOOTER (SWIPE BUTTON) --- */
+        .fixed-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 32px 24px 24px; 
+            box-sizing: border-box;
+            z-index: 25; 
+            /* Gradient background: Transparent -> White to fade content below */
+            background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 30%, #FFFFFF 100%);
+            
+            /* Hidden initially, slides up */
+            transform: translateY(100%);
+            transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            
+            pointer-events: none; /* FIX: Let scroll pass through gradient */
+        }
+        
+        .fixed-footer > * {
+            pointer-events: auto; /* Re-enable buttons/swipes */
+        }
+        /* Show footer when payment mode is visible */
+        #amount-screen.payment-mode-visible .fixed-footer {
+            transform: translateY(0);
+        }
+        .swipe-button-container {
+            width: 100%;
+        }
+        .swipe-button {
+            background-color: #1D86FF;
+            border-radius: 14px;
+            height: 52px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.4s ease;
+        }
+        .swipe-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -50%;
+            width: 40%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transform: skewX(-25deg);
+            animation: shine 2.5s infinite linear;
+        }
+        @keyframes shine {
+            0% { left: -150%; }
+            100% { left: 150%; }
+        }
+        .swipe-knob {
+            position: absolute;
+            left: 6px;
+            top: 6px;
+            width: 40px;
+            height: 40px;
+            background-color: #fff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+            cursor: grab;
+            animation: swipe-arrow-anim 1s infinite ease-out;
+            transition: all 0.3s ease;
+            opacity: 1;
+        }
+        @keyframes swipe-arrow-anim {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(8px); }
+        }
+        .swipe-knob:active {
+            cursor: grabbing;
+        }
+        .knob-icon {
+            color: #1D86FF;
+            transition: opacity 0.2s ease;
+            position: absolute;
+            top: auto;
+            right: auto;
+            left: auto;
+            bottom: auto;
+            margin: 0;
+        }
+        .swipe-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            z-index: 2;
+            position: absolute;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        #swipe-text-default {
+            opacity: 1; 
+        }
+        #swipe-text-success .material-icons-round {
+            font-size: 32px;
+            font-weight: 600;
+            line-height: 1;
+        }
+        .swipe-trail {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 0;
+            z-index: 1;
+            border-radius: 12px;
+            transition: width 0.05s linear;
+            background-color: #1967D2;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath d='M0 0L8 10L0 20' fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='5'/%3e%3c/svg%3e");
+            background-repeat: repeat-x;
+            background-size: 76px; 
+            background-position: center left;
+        }
+        #amount-screen.is-processing .swipe-button {
+            cursor: default;
+        }
+        #amount-screen.is-processing #swipe-text-default {
+            opacity: 0;
+        }
+        #amount-screen.is-processing #swipe-text-processing {
+            opacity: 1;
+            z-index: 1;
+        }
+        #amount-screen.is-processing .swipe-knob {
+            opacity: 0;
+        }
+        #amount-screen.is-processing .knob-icon {
+            opacity: 0;
+            transition: opacity 0.1s ease;
+            display: none;
+        }
+        #amount-screen.is-processing .lock-icon-container {
+            opacity: 1;
+            transform: scale(1);
+        }
+        #amount-screen.is-processing .lock-shackle {
+            animation: click-lock 0.6s 0.2s ease-in-out forwards;
+        }
+        #amount-screen.is-processing .swipe-knob {
+            opacity: 1;
+            animation: none; 
+            background-color: #fff;
+            border: none;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        #amount-screen.is-success .swipe-button {
+            background-color: #28AF61;
+            background-image: none;
+            cursor: default;
+        }
+        #amount-screen.is-success .swipe-button::before {
+            background: none;
+        }
+        #amount-screen.is-success .swipe-trail{
+            background-color: transparent;
+            background-image: none;
+        }
+        #amount-screen.is-success .swipe-knob,
+        #amount-screen.is-success .swipe-text-default,
+        #amount-screen.is-success .swipe-text-processing {
+            opacity: 0;
+            transform: scale(0);
+        }
+        #amount-screen.is-success #swipe-text-success {
+            animation: pop-in 0.3s 0.2s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        }
+        @keyframes pop-in {
+            from { transform: translateY(32px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes animate-trail {
+            from { background-position: 0 center; }
+            to { background-position: 76px center; }
+        }
+        #amount-screen.is-processing .swipe-trail {
+            animation: animate-trail 1s linear infinite;
+        }
+        #amount-screen.is-processing .amount-header,
+        #amount-screen.is-processing .swipe-handle,
+        #amount-screen.is-processing .payment-details-card,
+        #amount-screen.is-processing .history-swipe-indicator {
+            opacity: 0.4 !important;
+            pointer-events: none !important;
+        }
+        #amount-screen.is-processing .instrument-widget,
+        #amount-screen.is-processing .note-container {
+            opacity: 0 !important;
+        }
+        #amount-screen.is-processing .instrument-widget {
+            top: -24px;
+        }
+        #success-screen {
+            background: linear-gradient(to bottom, #C5EFC8 0%, #FFFFFF 40%);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-in-out;
+        }
+        #success-screen.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .success-header {
+            justify-content: space-between;
+        }
+        .success-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 0 24px;
+        }
+        .success-checkmark-bg .material-icons-round {
+            font-size: 48px;
+        }
+        .success-paid-to {
+            margin: 24px 0px 4px 0px;
+            font-size: 16px;
+            color: #5A6C80;
+        }
+        .success-banking-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #252E39;
+            margin: 4px 0 0;
+        }
+        .success-amount {
+            font-size: 40px;
+            font-weight: 800;
+            color: #252E39;
+            margin: 24px 0 8px;
+        }
+        .success-timestamp {
+            font-size: 14px;
+            color: #6B7280;
+            margin: 0 0 16px 0;
+        }
+        .superfast-pill {
+            background-color: #EFF6FF;
+            color: #1E40AF;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 18px;
+            border-radius: 50px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1.5px solid #BFDBFE;
+            position: relative;
+            overflow: hidden;
+        }
+        .superfast-pill::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(204, 228, 255, 0.4), transparent);
+            transform: skewX(-25deg);
+            animation: shine 2.5s infinite linear;
+            animation-delay: 1s; /* Start the animation after a short delay */
+        }
+        .superfast-pill .material-icons-round {
+            font-size: 18px;
+        }
+        .transaction-details-card {
+            background-color: #FFFFFF;
+            border: 1px solid #DCEFFF;
+            border-radius: 16px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 16px;
+            margin: 24px 0 28px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0px 4px 12px rgba(22, 27, 33, 0.04);
+        }
+        .transaction-id-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #899BB0;
+            margin: 0 0 6px;
+            letter-spacing: 1.2px;
+            text-align: left;
+        }
+        .transaction-id-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #374151;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .transaction-id-value .material-icons-round {
+            font-size: 16px;
+            color: #899BB0;
+            cursor: pointer;
+        }
+        .transaction-link {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1D86FF;
+            text-decoration: none;
+        }
+        .success-footer {
+            display: flex;
+            gap: 16px;
+            padding: 24px;
+            margin-top: auto;
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 50px;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        #amount-screen.is-success .success-footer {
+            opacity: 1 !important;
+            pointer-events: auto;
+        }
+        .btn-secondary {
+            flex: 1;
+            background-color: #DCEFFF;
+            border: 1px solid #AADBFF;
+            color: #1D86FF;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary {
+            flex: 1;
+            background-color: #1D86FF;
+            border: none;
+            color: #fff;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #success-screen.active .anim-fade-up {
+            opacity: 0;
+            animation: fade-up 0.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        }
+        #success-screen.active .success-paid-to { animation-delay: 0.1s; }
+        #success-screen.active .success-banking-name { animation-delay: 0.15s; }
+        #success-screen.active .success-amount { animation-delay: 0.2s; }
+        #success-screen.active .success-timestamp { animation-delay: 0.25s; }
+        #success-screen.active .superfast-pill { animation-delay: 0.3s; }
+        #success-screen.active .transaction-details-card { animation-delay: 0.35s; }
+        #success-screen.active .security-unit { animation-delay: 0.4s; }
+        #success-screen.active .btn-secondary { animation-delay: 0.45s; }
+        #success-screen.active .btn-primary { animation-delay: 0.5s; }
+        #amount-screen.is-success {
+            background: linear-gradient(to bottom, #E0F3E6 0%, #E0F3E6 20%, #FFFFFF 40%) !important;
+        }
+        #amount-screen.is-success .amount-header,
+        #amount-screen.is-success .sticky-header-panel,
+        #amount-screen.is-success .history-swipe-indicator,
+        #amount-screen.is-success .payment-selection-container,
+        #amount-screen.is-success .drag-handle,
+        #amount-screen.is-success .recipient-upi-marquee,
+        #amount-screen.is-success .add-note-link,
+        #amount-screen.is-success .amount-words-display,
+        #amount-screen.is-success .payment-details-card,
+        #amount-screen.is-success .fixed-footer,
+        #amount-screen.is-success .action-footer {
+            opacity: 0 !important;
+            pointer-events: none;
+            transition: opacity 0.2s ease-out;
+        }
+        /* New Success Content */
+        .success-details-container {
+            position: absolute;
+            top: 80px;
+            left: 0;
+            width: 100%;
+            padding: 0 24px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            opacity: 0;
+            padding-bottom: 180px;
+        }
+        .success-recipient-info,
+        .success-amount-display,
+        .success-security-footer {
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .success-checkmark-bg {
+            margin-top: 32px;
+            margin-bottom: 24px;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background-color: #28AC5F;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: scale(0) rotate(-90deg);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        .success-checkmark-bg::after {
+            display: none;
+        }
+        .success-checkmark-bg .material-icons-round { font-size: 48px; }
+        
+        /* New Success Screen Styles */
+        .success-header-new {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 24px 24px 0 24px;
+            box-sizing: border-box;
+        }
+        .success-header-new .header-icons {
+            display: flex;
+            gap: 16px;
+        }
+        .success-header-new .material-icons-round {
+            font-size: 28px;
+            color: #1F2937;
+            cursor: pointer;
+        }
+        
+        /* Recipient Info - matching previous screen styles */
+        .success-recipient-info {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 24px;
+        }
+        .success-recipient-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #252E39;
+            margin: 0 0 4px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .success-recipient-name::after {
+            content: 'verified';
+            font-family: 'Material Icons Round';
+            color: #28AF61;
+            font-size: 14px;
+            font-weight: normal;
+        }
+        .success-recipient-upi {
+            font-size: 14px;
+            font-weight: 400;
+            color: #475769;
+            margin: 0;
+        }
+        
+        /* Amount Display - matching previous screen styles */
+        .success-amount-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 0 4px 0;
+        }
+        .success-currency {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111;
+        }
+        .success-amount-whole {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111;
+        }
+        .success-amount-decimal {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111;
+        }
+        
+        /* Promo Banner Image */
+        .promo-banner-image {
+            width: calc(100% - 48px);
+            height: 133px;
+            object-fit: cover;
+            border-radius: 16px;
+            box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.04);
+            margin: 0 24px;
+        }
+        
+        /* Security Footer */
+        .success-security-footer {
+            position: absolute;
+            bottom: 16px;
+            left: 0;
+            right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 0 24px;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        #amount-screen.is-success .success-security-footer {
+            opacity: 1 !important;
+            pointer-events: auto;
+        }
+        .security-shield-icon {
+            color: #22C55E;
+            font-size: 18px;
+        }
+        .security-footer-text {
+            font-size: 13px;
+            color: #6B7280;
+        }
+        .security-upi-logo-small {
+            height: 14px;
+            width: auto;
+        }
+        
+        .success-timestamp, .superfast-pill, .transaction-details-card, .promo-banner-image {
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        #amount-screen.is-success .success-checkmark-bg,
+        #amount-screen.is-success .success-timestamp,
+        #amount-screen.is-success .superfast-pill,
+        #amount-screen.is-success .transaction-details-card,
+        #amount-screen.is-success .success-details-container,
+        #amount-screen.is-success .promo-banner-image,
+        #amount-screen.is-success .success-recipient-info,
+        #amount-screen.is-success .success-amount-display {
+            opacity: 1;
+        }
+        #amount-screen.is-success .success-checkmark-bg { transform: scale(1) rotate(0deg); }
+        #amount-screen.is-success .success-recipient-info { transition-delay: 0.15s; }
+        #amount-screen.is-success .success-amount-display { transition-delay: 0.2s; }
+        #amount-screen.is-success .success-timestamp { transition-delay: 0.25s; }
+        #amount-screen.is-success .superfast-pill { transition-delay: 0.3s; }
+        #amount-screen.is-success .transaction-details-card { transition-delay: 0.4s; }
+        #amount-screen.is-success .promo-banner-image { transition-delay: 0.5s; }
+        #amount-screen.is-success .payment-details-card{
+            pointer-events: none;
+        }
+        .success-details-container .header{
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: 0;
+            z-index: 10;
+        }
+        .security-unit {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px;
+            cursor: pointer;
+            margin-top: -16px;
+        }
+        .shield-icon {
+            color: #36A34A;
+            font-size: 20px;
+            animation: occasional-rotate 5s infinite ease-in-out;
+        }
+        @keyframes occasional-rotate {
+            0%, 90% { transform: rotateY(0deg) scaleX(1); }
+            93% { transform: rotateY(90deg) scaleX(0.4); } /* Scale in horizontally */
+            96% { transform: rotateY(270deg) scaleX(0.4); } /* Scaled in, showing other side */
+            99% { transform: rotateY(360deg) scaleX(1); } /* Scale out horizontally */
+            100% { transform: rotateY(360deg) scaleX(1); }
+        }
+        .security-text {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475769;
+        }
+        .security-upi-logo {
+            height: 10px;
+            width: auto;
+        }
+        .security-chevron {
+            font-size: 18px;
+            color: #475769; /* A light gray for the chevron */
+            margin-left: -6px;
+        }
+        /* Bottom Sheet Styling */
+        .bottom-sheet-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            pointer-events: none; /* Hidden by default */
+        }
+        .bottom-sheet-backdrop {
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .bottom-sheet-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, #CFF2D2 0%, #FFF 45%);
+            border-radius: 24px 24px 0 0;
+            padding: 8px 24px 32px;
+            box-sizing: border-box;
+            text-align: center;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        .bottom-sheet-handle {
+            width: 40px;
+            height: 5px;
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 2.5px;
+            margin: 0 auto 24px;
+        }
+        .bottom-sheet-image {
+            max-width: 150px;
+            margin-bottom: 24px;
+        }
+        .bottom-sheet-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #252E39;
+            margin: 0;
+        }
+        /* Active state for the bottom sheet */
+        .bottom-sheet-container.is-visible {
+            pointer-events: auto;
+        }
+        .bottom-sheet-container.is-visible .bottom-sheet-backdrop {
+            opacity: 1;
+        }
+        .bottom-sheet-container.is-visible .bottom-sheet-panel {
+            transform: translateY(0);
+        }
+        .security-checks-list {
+            margin: 32px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .security-check-item {
+            display: flex;
+            align-items: center;
+            opacity: 0;
+        }
+        .security-item-image {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px; 
+            margin-right: 16px;
+        }
+        .security-check-text {
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.4;
+            font-weight: 500;
+            color: #4B5563;
+            text-align: left;
+        }
+        #okay-btn {
+            background-color: #1D86FF;
+            color: #FFFFFF;
+            margin: 8px 0px 0px 0px !important;
+            width: 100%;
+        }
+        .bottom-sheet-container.is-visible .security-check-item {
+            animation: fade-up 0.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        }
+        .bottom-sheet-container.is-visible .security-check-item:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+        .bottom-sheet-container.is-visible .security-check-item:nth-child(2) {
+            animation-delay: 0.15s;
+        }
+        .bottom-sheet-container.is-visible .security-check-item:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+        .bottom-sheet-container.is-visible .security-check-item:nth-child(4) {
+            animation-delay: 0.25s;
+        }
+        .bottom-sheet-container.is-visible .security-check-item:nth-child(5) {
+            animation-delay: 0.3s;
+        }
+        .is-success .note-container{
+            display: none;
+        }
+        .emoji-burst-container {
+            position: absolute;
+            bottom: -70px;
+            left: 0;
+            right: 0;
+            height: 60vh;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+        .emoji-burst {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            font-size: 56px; /* Increased emoji size */
+            opacity: 1;
+        }
+        @keyframes float-up-and-fade {
+            0% {
+                opacity: 0;
+            }
+            5% {
+                transform: translateY(0) translateX(var(--x-start)) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-400px) translateX(var(--x-end)) scale(1.2);
+                opacity: 0;
+            }
+        }
+        .amount-words-display {
+            font-size: 12px;
+            font-weight: 500;
+            color: #899BB0;
+            margin-top: 0px; 
+            margin-bottom: 4px;
+            height: 20px; 
+            overflow: hidden;
+            transition: opacity 0.3s ease;
+            opacity: 0; 
+            text-align: center;
+            padding: 0px 24px;
+            position: relative;
+            top: auto;
+            width: 100%;
+            display: none; 
+        }
+        @keyframes click-lock {
+            0% { 
+                opacity: 1;
+                transform: translateY(-6px); 
+            }
+            50%, 100% { 
+                opacity: 1;
+                transform: translateY(0); 
+            }
+        }
+        .lock-icon-container {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            color: #1D86FF;
+            transform: scale(0.5);
+            opacity: 0;
+            transition: all 0.2s ease-in-out;
+        }
+        .lock-body {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; 
+            overflow: hidden;
+            clip-path: polygon(0 35%, 100% 35%, 100% 100%, 0% 100%);
+        }
+        .lock-shackle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            clip-path: polygon(0 0, 100% 0, 100% 31%, 0 31%);
+            opacity: 0;
+        }
+        .calculator-hint-display {
+            font-size: 12px;
+            font-weight: 500;
+            color: #899BB0;
+            margin-top: 0px; 
+            margin-bottom: 4px;
+            height: 20px; 
+            transition: opacity 0.3s ease;
+            opacity: 0;
+            display: none; 
+            text-align: center;
+            position: relative;
+            top: auto;
+            width: 100%;
+        }
+        /* --- END STYLES --- */
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <div id="contact-screen" class="screen">
+            <header class="header">
+                <span class="material-icons-round">arrow_downward</span>
+                <div class="header-icons">
+                    <span class="material-icons-round">qr_code</span>
+                    <span class="material-icons-round">help</span>
+                </div>
+            </header>
+            <main>
+                <h1 class="title anim-fade-up">Send Money to Any UPI App</h1>
+                <div class="transfer-buttons anim-fade-up">
+                    <button class="btn-transfer"><span class="material-icons-round">person</span> Self transfer</button>
+                    <button class="btn-transfer"><span class="material-icons-round">account_balance</span> Bank transfer</button>
+                </div>
+                <div class="search-container anim-fade-up">
+                    <span class="material-icons-round search-icon">search</span>
+                    <input type="text" class="search-input" placeholder="Search contact, number or UPI ID">
+                </div>
+                <h2 class="suggestions-title anim-fade-up">Suggestions</h2>
+                
+                <div class="suggestions-list">
+                    <div class="contact-item anim-fade-up">
+                        <div class="avatar-container">
+                            <div class="avatar" style="background-color: #DDEEFF;">NS</div>
+                            <img src="https://cdn.brandfetch.io/idcE0OdG8i/theme/dark/symbol.svg?c=1dxbfHSJFAPEGdCLU4o5B" class="payment-app-icon" alt="GPay">
+                        </div>
+                        <div class="contact-details">
+                            <p class="contact-name">Nirmal Zeta</p>
+                            <p class="transaction-info">You paid ₹100 yesterday</p>
+                        </div>
+                    </div>
+                    <div class="contact-item anim-fade-up">
+                        <div class="avatar-container">
+                            <div class="avatar" style="background-color: #FEEAC1;">AS</div>
+                            <img src="https://cdn.brandfetch.io/idWNFFMbfp/w/400/h/400/theme/dark/icon.png?c=1dxbfHSJFAPEGdCLU4o5B" class="payment-app-icon" alt="PhonePe">
+                        </div>
+                        <div class="contact-details">
+                            <p class="contact-name">Anoop S</p>
+                            <p class="transaction-info">10 payments over last 30 days</p>
+                        </div>
+                    </div>
+                    <div class="contact-item anim-fade-up">
+                        <div class="avatar-container">
+                            <div class="avatar" style="background-color: #FCE2F1;">GN</div>
+                            <img src="https://cdn.brandfetch.io/idRNBjXRVq/w/400/h/400/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B" class="payment-app-icon" alt="GPay">
+                        </div>
+                        <div class="contact-details">
+                            <p class="contact-name">Gopika Nair</p>
+                            <p class="transaction-info">₹50,000 sent over last 30 days</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <div id="amount-screen" class="screen">
+            
+            <!-- FIXED HEADER: Outside main scroll area -->
+            <header class="header amount-header">
+                <span id="back-to-contacts" class="material-icons-round">arrow_back</span>
+                <div class="last-transaction-pill">Paid ₹100 yesterday</div>
+                <span class="material-icons-round">help</span>
+            </header>
+            <!-- Sticky Mini-Header (Initially Hidden) -->
+            <div class="sticky-header-panel" id="sticky-header-panel">
+                <div class="sticky-pill" id="sticky-pill">
+                    <div class="sticky-avatar" id="sticky-avatar"></div>
+                    <span class="sticky-name" id="sticky-name"></span>
+                    <span class="sticky-dot">•</span>
+                    <span class="sticky-amount" id="sticky-amount"></span>
+                </div>
+            </div>
+            <!-- Main Scrollable Area -->
+            <div class="main-scroll-view" id="main-scroll-view">
+                
+                <!-- Removed manual scroll-snap-point divs -->
+                <div class="history-panel">
+                    <!-- History items same as before -->
+                    <div class="history-item sent">
+                        <div class="history-icon sent">
+                            <span class="material-icons-round">north_east</span>
+                        </div>
+                        <div class="history-details">
+                            <p class="history-amount">₹100 paid</p>
+                            <p class="history-timestamp">5:32 PM, 24 Nov 2025</p>
+                        </div>
+                    </div>
+                    <div class="history-item sent">
+                        <div class="history-icon sent">
+                            <span class="material-icons-round">north_east</span>
+                        </div>
+                        <div class="history-details">
+                            <p class="history-amount">₹300 paid</p>
+                            <p class="history-timestamp">5:32 PM, 24 Nov 2025</p>
+                        </div>
+                        <button class="pay-again-btn">Pay again</button>
+                    </div>
+                    <div class="history-item received">
+                        <div class="history-icon received">
+                            <span class="material-icons-round">south_west</span>
+                        </div>
+                        <div class="history-details">
+                            <p class="history-amount">₹300 received</p>
+                            <p class="history-timestamp">5:32 PM, 24 Nov 2025</p>
+                        </div>
+                    </div>
+                    <button class="view-more-btn">
+                        <span class="material-icons-round">more_horiz</span>
+                        View more
+                    </button>
+                </div>            
+                <div class="payment-details-card">
+                    <div id="recipient-avatar" class="profile-pic-large"></div>
+                    <p class="recipient-display-name">Nirmal Zeta</p>
+                    <p class="recipient-banking-name">Nirmal Stephen</p>
+                    <div class="recipient-upi-marquee">
+                        <div class="marquee-track">
+                            <!-- 1. UPI ID Row -->
+                            <div class="recipient-upi">
+                                <img src="" class="upi-app-icon" id="marquee-upi-icon" alt="App">
+                                <span id="marquee-upi-text"></span>
+                            </div>
+                            <!-- 2. Bank Name Row -->
+                            <div class="recipient-upi">
+                                <img src="" class="upi-app-icon" id="marquee-bank-icon" alt="Bank" style="border-radius: 4px;">
+                                <span id="marquee-bank-text"></span> <!-- Removed inline style to use class color -->
+                            </div>
+                            <!-- 3. Clone -->
+                            <div class="recipient-upi">
+                                <img src="" class="upi-app-icon" id="marquee-upi-icon-clone" alt="App">
+                                <span id="marquee-upi-text-clone"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="amount-input-display">
+                        <span class="rupee-symbol">₹</span>
+                        <span id="amount-value"></span>
+                        <span class="cursor"></span>
+                    </div>
+                    <span id="amount-in-words" class="amount-words-display"></span>
+                    <span id="calculator-hint" class="calculator-hint-display"></span>
+                    <div class="note-container" id="note-container">
+                        <a href="#" class="add-note-link" id="add-note-link">
+                            + Add note
+                        </a>
+                        <input type="text" id="note-input" class="note-input-area" placeholder="Add note" size="7" maxlength="30">
+                    </div>
+                    <div class="emoji-burst-container" id="emoji-burst-container"></div>
+                </div>
+                <!-- Payment Selection (Inline now) -->
+                <div class="payment-selection-container" id="payment-selection-container">
+                    <!-- Recommended List -->
+                    <div class="section-header first">
+                        <p class="section-label">RECOMMENDED</p>
+                    </div>
+                    <div class="payment-card selected" onclick="selectPaymentCard(this)">
+                        <div class="card-badge badge-green">
+                            <span class="material-icons-round">star</span>
+                            Quick, secure and PIN-less
+                        </div>
+                        <div class="card-content-row">
+                            <div class="card-left">
+                                <div class="bank-logo-box">
+                                    <div class="zapp-logo-placeholder"></div>
+                                </div>
+                                <div class="card-text">
+                                    <p class="card-title">Zapp Account</p>
+                                    <p class="card-subtitle">Available balance: ₹10,860</p>
+                                </div>
+                            </div>
+                            <div class="custom-radio"></div>
+                        </div>
+                    </div>
+                    <div class="payment-card" onclick="selectPaymentCard(this)">
+                        <div class="card-badge badge-green">
+                            <span class="material-icons-round">verified</span>
+                            Earn up to 24 Cashpoints
+                        </div>
+                        <div class="card-content-row">
+                            <div class="card-left">
+                                <div class="bank-logo-box">
+                                    <img src="https://cdn.brandfetch.io/id78un23Wx/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B" class="bank-logo-img" alt="HDFC">
+                                </div>
+                                <div class="card-text">
+                                    <p class="card-title">HDFC Bank Savings</p>
+                                    <p class="card-subtitle">A/C No. XX 1209 <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg" class="upi-logo-small"></p>
+                                    <div class="balance-info">
+                                        <a href="#" class="balance-link">Check Balance <span class="material-icons-round">chevron_right</span></a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="custom-radio"></div>
+                        </div>
+                    </div>
+                    <!-- Faded Extra Content (CREDIT CARDS) -->
+                    <div class="sheet-extra-content">
+                        <div class="section-header">
+                            <p class="section-label">CREDIT CARDS</p>
+                            <button class="add-new-btn"><span class="material-icons-round" style="font-size:18px;">add</span> Add New</button>
+                        </div>
+                        <div class="payment-card" onclick="selectPaymentCard(this)">
+                            <div class="card-content-row">
+                                <div class="card-left">
+                                    <div class="bank-logo-box">
+                                        <img src="https://cdn.brandfetch.io/id78un23Wx/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B" class="bank-logo-img" alt="HDFC">
+                                    </div>
+                                    <div class="card-text">
+                                        <p class="card-title">HDFC Bank Credit Card</p>
+                                        <p class="card-subtitle">XXXX 8912 <img src="https://upload.wikimedia.org/wikipedia/commons/d/d1/RuPay.svg" alt="RuPay" class="rupay-logo-small"></p>
+                                        <div class="fees-info">
+                                            <span class="material-icons-round" style="font-size:14px;">info_outline</span> ₹59.82 convenience fees applicable
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="custom-radio"></div>
+                            </div>
+                        </div>
+                        <div class="payment-card" onclick="selectPaymentCard(this)">
+                            <div class="card-content-row">
+                                <div class="card-left">
+                                    <div class="bank-logo-box">
+                                        <img src="https://cdn.brandfetch.io/idK1G2jXyH/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B" class="bank-logo-img" alt="SBI">
+                                    </div>
+                                    <div class="card-text">
+                                        <p class="card-title">SBI Credit Card</p>
+                                        <p class="card-subtitle">XXXX 3498 <img src="https://upload.wikimedia.org/wikipedia/commons/d/d1/RuPay.svg" alt="RuPay" class="rupay-logo-small"></p>
+                                        <div class="fees-info">
+                                            <span class="material-icons-round" style="font-size:14px;">info_outline</span> ₹59.82 convenience fees applicable
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="custom-radio"></div>
+                            </div>
+                        </div>
+                        <div class="payment-card" onclick="selectPaymentCard(this)">
+                            <div class="card-content-row">
+                                <div class="card-left">
+                                    <div class="bank-logo-box">
+                                        <img src="https://cdn.brandfetch.io/idPJh9a61W/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B" class="bank-logo-img" alt="ICICI">
+                                    </div>
+                                    <div class="card-text">
+                                        <p class="card-title">ICICI Bank Credit Card</p>
+                                        <p class="card-subtitle">XXXX 8921 <img src="https://upload.wikimedia.org/wikipedia/commons/d/d1/RuPay.svg" alt="RuPay" class="rupay-logo-small"></p>
+                                        <div class="fees-info">
+                                            <span class="material-icons-round" style="font-size:14px;">info_outline</span> ₹59.82 convenience fees applicable
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="custom-radio"></div>
+                            </div>
+                        </div>
+                        <div class="section-header">
+                            <p class="section-label">UNAVAILABLE</p>
+                        </div>
+                        <div class="payment-card unavailable">
+                            <div class="card-content-row" style="margin-top: 0;">
+                                <div class="card-left">
+                                    <div class="bank-logo-box" style="filter: grayscale(1);">
+                                        <img src="https://cdn.brandfetch.io/idPJh9a61W/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B" class="bank-logo-img" alt="ICICI">
+                                    </div>
+                                    <div class="card-text">
+                                        <p class="card-title">ICICI Bank Savings</p>
+                                        <p class="card-subtitle">A/C No. XX 1409 <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg" class="upi-logo-small"></p>
+                                        <div class="fees-info">
+                                            <span class="material-icons-round" style="font-size:14px; margin-right: 4px;">info_outline</span>
+                                            Transaction limit exceeded
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> 
+                </div>
+            </div>
+            <div class="success-details-container">
+                <header class="header success-header-new">
+                    <span id="close-success-btn" class="material-icons-round">close</span>
+                    <div class="header-icons">
+                        <span class="material-icons-round">share</span>
+                        <span class="material-icons-round">help_outline</span>
+                    </div>
+                </header>
+                
+                <!-- Success Checkmark -->
+                <div class="success-checkmark-bg">
+                    <svg width="44" height="44" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10 25 L20 35 L40 15" fill="none" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></path>
+                    </svg>
+                </div>
+                
+                <!-- Recipient Info -->
+                <div class="success-recipient-info">
+                    <p class="success-recipient-name" id="success-recipient-name">Nirmal Stephen</p>
+                    <p class="success-recipient-upi" id="success-recipient-upi">📦 nimrals@okhdfcbank</p>
+                </div>
+                
+                <!-- Amount Display -->
+                <div class="success-amount-display" id="success-amount-display">
+                    <span class="success-currency">₹</span>
+                    <span class="success-amount-whole" id="success-amount-whole">0</span>
+                    <span class="success-amount-decimal" id="success-amount-decimal"></span>
+                </div>
+                
+                <!-- Timestamp -->
+                <p class="success-timestamp">18 Jun 2024, 10:30 AM</p>
+                
+                <!-- Superfast Pill -->
+                <div class="superfast-pill">
+                    <span class="material-icons-round">bolt</span>
+                    Superfast payment in 1.8s
+                </div>
+                
+                <!-- Transaction Details Card -->
+                <div class="transaction-details-card anim-fade-up">
+                    <div class="transaction-id">
+                        <p class="transaction-id-label">TRANSACTION ID</p>
+                        <p class="transaction-id-value">424145651278 <span class="material-icons-round">content_copy</span></p>
+                    </div>
+                    <a href="#" class="transaction-link">View details</a>
+                </div>
+                
+                <!-- Promo Banner -->
+                <img src="xpressway-banner.png" alt="XPRESSWAY Banner" class="promo-banner-image anim-fade-up">
+            </div>
+    
+            <div class="success-footer">
+                <button class="btn-secondary">View Balance</button>
+                <button id="view-home-btn" class="btn-primary">View Home</button>
+            </div>
+            
+            <!-- Security Footer -->
+            <div class="success-security-footer">
+                <span class="material-icons-round security-shield-icon">verified_user</span>
+                <span class="security-footer-text">Your</span>
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg" class="security-upi-logo-small" alt="UPI">
+                <span class="security-footer-text">payment is secured</span>
+            </div>
+            <div class="action-footer">
+                <button id="proceed-button" class="proceed-btn" disabled type="button">Proceed</button>
+                
+                <!-- Numeric Keypad -->
+                <div class="numpad">
+                    <button class="numpad-key" data-key="1">1</button>
+                    <button class="numpad-key" data-key="2">2</button>
+                    <button class="numpad-key" data-key="3">3</button>
+                    <button class="numpad-key" data-key="4">4</button>
+                    <button class="numpad-key" data-key="5">5</button>
+                    <button class="numpad-key" data-key="6">6</button>
+                    <button class="numpad-key" data-key="7">7</button>
+                    <button class="numpad-key" data-key="8">8</button>
+                    <button class="numpad-key" data-key="9">9</button>
+                    
+                    <div class="numpad-key-multi">
+                        <button class="numpad-key small" data-key=".">.</button>
+                        <button class="numpad-key small operator" data-key="+">+</button>
+                    </div>
+                    <button class="numpad-key" data-key="0">0</button>
+                    <button id="numpad-backspace" class="numpad-key"><span class="material-icons-round">backspace</span></button>
+                </div>
+                <!-- Simulated QWERTY Keyboard -->
+                <div class="qwerty-keyboard" id="qwerty-keyboard">
+                    <div class="qwerty-row">
+                        <div class="qwerty-key" data-char="q">q</div>
+                        <div class="qwerty-key" data-char="w">w</div>
+                        <div class="qwerty-key" data-char="e">e</div>
+                        <div class="qwerty-key" data-char="r">r</div>
+                        <div class="qwerty-key" data-char="t">t</div>
+                        <div class="qwerty-key" data-char="y">y</div>
+                        <div class="qwerty-key" data-char="u">u</div>
+                        <div class="qwerty-key" data-char="i">i</div>
+                        <div class="qwerty-key" data-char="o">o</div>
+                        <div class="qwerty-key" data-char="p">p</div>
+                    </div>
+                    <div class="qwerty-row" style="padding-left: 10px; padding-right: 10px;">
+                        <div class="qwerty-key" data-char="a">a</div>
+                        <div class="qwerty-key" data-char="s">s</div>
+                        <div class="qwerty-key" data-char="d">d</div>
+                        <div class="qwerty-key" data-char="f">f</div>
+                        <div class="qwerty-key" data-char="g">g</div>
+                        <div class="qwerty-key" data-char="h">h</div>
+                        <div class="qwerty-key" data-char="j">j</div>
+                        <div class="qwerty-key" data-char="k">k</div>
+                        <div class="qwerty-key" data-char="l">l</div>
+                    </div>
+                    <div class="qwerty-row">
+                        <div class="qwerty-key wide" data-char="shift"><span class="material-icons-round" style="font-size: 20px;">arrow_upward</span></div>
+                        <div class="qwerty-key" data-char="z">z</div>
+                        <div class="qwerty-key" data-char="x">x</div>
+                        <div class="qwerty-key" data-char="c">c</div>
+                        <div class="qwerty-key" data-char="v">v</div>
+                        <div class="qwerty-key" data-char="b">b</div>
+                        <div class="qwerty-key" data-char="n">n</div>
+                        <div class="qwerty-key" data-char="m">m</div>
+                        <div class="qwerty-key wide" data-char="backspace"><span class="material-icons-round" style="font-size: 20px;">backspace</span></div>
+                    </div>
+                    <div class="qwerty-row">
+                        <div class="qwerty-key wide" data-char="123">123</div>
+                        <div class="qwerty-key space" data-char="space">space</div>
+                        <div class="qwerty-key wide action-blue" data-char="enter">Done</div>
+                    </div>
+                </div>
+            </div>
+            <!-- FIXED FOOTER SWIPE BUTTON -->
+            <div class="fixed-footer">
+                <div class="swipe-button-container anim-fade-up">
+                    <div class="swipe-button" id="swipe-button">
+                        <div class="swipe-trail" id="swipe-trail"></div>
+                        <div class="swipe-knob" id="swipe-knob">
+                            <span class="material-icons-round knob-icon" id="knob-arrow-icon">arrow_forward</span>
+                            <div class="lock-icon-container">
+                                <span class="material-icons-round lock-shackle">lock</span>
+                                <span class="material-icons-round lock-body">lock</span>
+                            </div>
+                        </div>
+                        <span class="swipe-text" id="swipe-text-default">Swipe to Pay</span>
+                        <span class="swipe-text" id="swipe-text-processing">Processing...</span>
+                        <span class="swipe-text" id="swipe-text-success">
+                            <span class="material-icons-round">check</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="security-unit anim-fade-up" id="security-unit" style="margin-top: 16px;">
+                    <span class="material-icons-round shield-icon" style="color: #0F9D58; font-size: 18px;">gpp_good</span>
+                    <span class="security-text" style="color: #5F6368; font-size: 12px; font-weight: 500;">Your</span>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg" class="security-upi-logo" alt="UPI" style="height: 13px; width: auto; margin: 0 1px;">
+                    <span class="security-text" style="color: #5F6368; font-size: 12px; font-weight: 500;">payment is secured</span>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-sheet-container" id="security-bottom-sheet">
+            <div class="bottom-sheet-backdrop"></div>
+            <div class="bottom-sheet-panel">
+                <div class="bottom-sheet-handle"></div>
+                <img src="shield-large.png" alt="Security Illustration" class="bottom-sheet-image">
+                <p class="bottom-sheet-title">Multi-Layer UPI Security on PayZapp</p>
+                <div class="security-checks-list">
+                    <div class="security-check-item">
+                        <img src="security-icon-1.png" class="security-item-image">
+                        <p class="security-check-text">Account details are confirmed before every payment</p>
+                    </div>
+                    <div class="security-check-item">
+                        <img src="security-icon-2.png" class="security-item-image">
+                        <p class="security-check-text">Your payment is safely within all UPI and bank limits</p>
+                    </div>
+                    <div class="security-check-item">
+                        <img src="security-icon-3.png" class="security-item-image">
+                        <p class="security-check-text">We ensure payments can only come from your personal phone</p>
+                    </div>
+                    <div class="security-check-item">
+                        <img src="security-icon-4.png" class="security-item-image">
+                        <p class="security-check-text">Your payment is actively scanned for security threatss</p>
+                    </div>
+                    <div class="security-check-item">
+                        <img src="security-icon-5.png" class="security-item-image">
+                        <p class="security-check-text">Your payment details are kept private from start to finish</p>
+                    </div>
+                </div>
+                <button id="okay-btn" class="proceed-btn">Okay</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // JS Function to handle radio selection logic visually
+        function selectPaymentCard(card) {
+            // Remove 'selected' class from all cards
+            document.querySelectorAll('.payment-card').forEach(c => c.classList.remove('selected'));
+            // Add 'selected' class to clicked card
+            card.classList.add('selected');
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- CORRECTED: All variables are now properly declared ---
+            const contactScreen = document.getElementById('contact-screen');
+            const amountScreen = document.getElementById('amount-screen');
+            const successScreen = document.getElementById('success-screen');
+            const contactItems = document.querySelectorAll('.contact-item');
+            const backButton = document.getElementById('back-to-contacts');
+            const viewHomeBtn = document.getElementById('view-home-btn');
+            const recipientAvatar = document.getElementById('recipient-avatar');
+            const recipientDisplayName = document.querySelector('.recipient-display-name');
+            const recipientBankingName = document.querySelector('.recipient-banking-name');
+            
+            // --- NEW: Selectors for Marquee Elements ---
+            const marqueeUpiIcon = document.getElementById('marquee-upi-icon');
+            const marqueeUpiText = document.getElementById('marquee-upi-text');
+            const marqueeBankIcon = document.getElementById('marquee-bank-icon');
+            const marqueeBankText = document.getElementById('marquee-bank-text');
+            const marqueeUpiIconClone = document.getElementById('marquee-upi-icon-clone');
+            const marqueeUpiTextClone = document.getElementById('marquee-upi-text-clone');
+            // --- STICKY HEADER SELECTORS ---
+            const stickyAvatar = document.getElementById('sticky-avatar');
+            const stickyAmount = document.getElementById('sticky-amount');
+            const stickyName = document.getElementById('sticky-name');
+            const lastTransactionPill = document.querySelector('.last-transaction-pill');
+            const amountValueEl = document.getElementById('amount-value');
+            const proceedButton = document.getElementById('proceed-button');
+            const numpad = document.querySelector('.numpad');
+            const cursor = document.querySelector('.cursor');
+            const paymentCard = document.querySelector('.payment-details-card');
+            const swipeHandle = document.querySelector('.swipe-handle');
+            const amountInputDisplay = document.querySelector('.amount-input-display');
+            const swipeButton = document.getElementById('swipe-button');
+            const swipeKnob = document.getElementById('swipe-knob');
+            const swipeTrail = document.getElementById('swipe-trail');
+            const swipeTextDefault = document.getElementById('swipe-text-default');
+            const successAmountDisplay = document.getElementById('success-amount-display');
+            const successAmountWhole = document.getElementById('success-amount-whole');
+            const successAmountDecimal = document.getElementById('success-amount-decimal');
+            const successRecipientName = document.getElementById('success-recipient-name');
+            const successRecipientUpi = document.getElementById('success-recipient-upi');
+            const closeSuccessBtn = document.getElementById('close-success-btn');
+            const historySwipeIndicator = document.querySelector('.history-swipe-indicator'); 
+            const securityUnit = document.getElementById('security-unit');
+            const securityBottomSheet = document.getElementById('security-bottom-sheet');
+            const bottomSheetBackdrop = document.querySelector('.bottom-sheet-backdrop');
+            const okayBtn = document.getElementById('okay-btn');
+            const lockSound = document.getElementById('lock-sound');
+            const paymentSuccessSound = document.getElementById('payment-success-sound');
+            const historyPanel = document.querySelector('.history-panel');
+            const noteContainer = document.getElementById('note-container');
+            const addNoteLink = document.getElementById('add-note-link');
+            const noteInput = document.getElementById('note-input');
+            const emojiBurstContainer = document.getElementById('emoji-burst-container');
+            const amountWordsDisplay = document.getElementById('amount-in-words');
+            const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+            const calculatorHint = document.getElementById('calculator-hint');
+            const paymentSelectionContainer = document.getElementById('payment-selection-container');
+            const sheetHeader = document.getElementById('sheet-header'); // Header Element
+            const sheetCloseBtn = document.getElementById('sheet-close-btn'); // Close Button
+            const paymentModeBackdrop = document.getElementById('payment-mode-backdrop');
+            const changeMethodBtn = document.getElementById('change-method-btn'); // Note: Replaced in UI but keep logic safe
+            const instrumentOverlay = document.getElementById('instrument-overlay');
+            const mainScrollView = document.getElementById('main-scroll-view');
+            
+            // --- MOVED TO TOP SCOPE FOR SAFETY ---
+            const sheetPayeeName = document.getElementById('sheet-payee-name');
+            const sheetPayeeAmount = document.getElementById('sheet-payee-amount');
+            const sheetPayeeAvatar = document.getElementById('sheet-payee-avatar');
+            const qwertyKeyboard = document.getElementById('qwerty-keyboard');
+            // --- QWERTY LOGIC ---
+            if (qwertyKeyboard) {
+                qwertyKeyboard.addEventListener('click', (e) => {
+                    // Prevent input blur so we stay in "editing" mode visually
+                    e.preventDefault(); 
+                    
+                    // Find the closest key
+                    const key = e.target.closest('.qwerty-key');
+                    if (!key) return;
+                    const char = key.dataset.char;
+                    triggerHaptic(5);
+                    if (char === 'backspace') {
+                        noteInput.value = noteInput.value.slice(0, -1);
+                    } else if (char === 'space') {
+                        noteInput.value += ' ';
+                    } else if (char === 'enter') {
+                        // Close keyboard
+                        noteInput.blur(); 
+                    } else if (char === 'shift' || char === '123') {
+                        // Placeholder for shift/num logic (visual only for prototype)
+                    } else {
+                        if (noteInput.value.length < 30) {
+                            noteInput.value += char;
+                        }
+                    }
+                    // Manually trigger the input event to update char count/resize if needed
+                    noteInput.dispatchEvent(new Event('input'));
+                });
+            }
+            // --- SCROLL HANDLER FOR SMART ANIMATE TRANSITION ---
+            if (mainScrollView) {
+                const amountHeader = document.querySelector('.amount-header');
+                const stickyHeaderPanel = document.getElementById('sticky-header-panel');
+                const stickyAvatar = document.getElementById('sticky-avatar');
+                const stickyPill = document.getElementById('sticky-pill');
+                const paymentDetailsCard = document.querySelector('.payment-details-card');
+                const lastTransactionPill = document.querySelector('.last-transaction-pill');
+                mainScrollView.addEventListener('scroll', () => {
+                    const scrollTop = mainScrollView.scrollTop;
+                    
+                    // --- SCROLL SNAP TOGGLE LOGIC ---
+                    // The list snap point is at 150px.
+                    // Once we scroll past it (e.g., > 160px), we disable snapping so user can scroll to bottom freely.
+                    // When returning to top (<= 160px), we re-enable it to catch the header.
+                    if (scrollTop > 160) {
+                        if (mainScrollView.style.scrollSnapType !== 'none') {
+                            mainScrollView.style.scrollSnapType = 'none';
+                        }
+                    } else {
+                        if (mainScrollView.style.scrollSnapType === 'none') {
+                            mainScrollView.style.scrollSnapType = 'y mandatory';
+                        }
+                    }
+                    // Adjusted range to match the natural snap distance better
+                    const range = 250;
+                    
+                    // Calculate normalized progress (0.0 to 1.0)
+                    let progress = Math.min(scrollTop / range, 1);
+                    if (progress < 0) progress = 0;
+                    const inverse = 1 - progress;
+                    // --- 1. Sticky Header Container ---
+                    if (stickyHeaderPanel) {
+                        // Fade in quickly
+                        stickyHeaderPanel.style.opacity = progress > 0.1 ? 1 : progress * 10;
+                        stickyHeaderPanel.style.pointerEvents = progress > 0.8 ? 'auto' : 'none';
+                        // Add border opacity at end
+                        stickyHeaderPanel.style.borderBottom = `1px solid rgba(0,0,0,${progress > 0.9 ? 0.05 : 0})`;
+                    }
+                    // --- Hide History Pill (Move Up and Fade Out) ---
+                    if (lastTransactionPill) {
+                        const pillOpacity = Math.max(0, 1 - (progress * 2));
+                        const pillTranslateY = -progress * 30;
+                        lastTransactionPill.style.opacity = pillOpacity;
+                        lastTransactionPill.style.transform = `translateY(${pillTranslateY}px)`;
+                    }
+                    // --- 2. Smart Animate Elements (Morphing) ---
+                    if (stickyAvatar) {
+                        const startX = 110; 
+                        const startY = 60;
+                        const startScale = 1.5;
+                        const currentX = startX * inverse;
+                        const currentY = startY * inverse;
+                        const currentScale = 1 + ((startScale - 1) * inverse);
+                        stickyAvatar.style.transform = `translate(${currentX}px, ${currentY}px) scale(${currentScale})`;
+                        stickyAvatar.style.opacity = progress; 
+                    }
+                    if (stickyPill) {
+                        const startX = 80;
+                        const startY = 70;
+                        
+                        const currentX = startX * inverse;
+                        const currentY = startY * inverse;
+                        stickyPill.style.transform = `translate(${currentX}px, ${currentY}px)`;
+                        stickyPill.style.opacity = progress;
+                    }
+                    // --- 3. Main Header Background (Fade to Solid) ---
+                    if (amountHeader) {
+                        amountHeader.style.backgroundColor = `rgba(240, 248, 255, ${progress})`;
+                    }
+                    // --- 4. Large Payment Card (Fade Out) ---
+                    if (paymentDetailsCard) {
+                        // Fade out faster
+                        let cardOpacity = 1 - (progress * 1.6); 
+                        if (cardOpacity < 0) cardOpacity = 0;
+                        
+                        paymentDetailsCard.style.opacity = cardOpacity;
+                        
+                        // Parallax: Move slightly
+                        paymentDetailsCard.style.transform = `translateY(-${progress * 20}px)`;
+                        paymentDetailsCard.style.pointerEvents = cardOpacity < 0.1 ? 'none' : 'auto';
+                    }
+                });
+            }
+            const emojiKeywordMap = {
+                '🍲': ['lunch', 'dinner', 'breakfast', 'food', 'pizza', 'burger', 'biryani', 'biriyani'],
+                '🎁': ['gift', 'present', 'birthday', 'bday', 'anniversary', 'congratulations', 'congrats'],
+                '🎟️': ['movie', 'tickets', 'concert', 'show'],
+                '💡': ['electricity'],
+                '✈️': ['trip', 'travel', 'taxi', 'flight', 'bus', 'train'],
+                '🛍️': ['shopping', 'groceries'],
+                '🏠': ['rent', 'house'],
+                '⛽️': ['gas'],
+                '🚕': ['cab', 'car'],
+                '⛽︎': ['fuel', 'petrol', 'diesel'],
+                '☕️': ['coffee', 'tea', 'beverage'],
+            };
+            let currentAmount = '0';
+            let expression = '0';
+            let currentNote = '';
+            let currentContactData = { bankingName: '', upiId: '' };
+            let debounceTimer;
+            let defaultThemeColor = '#DBF0FF';
+            // --- TOUCH & MOUSE DRAG LOGIC ---
+            let sheetStartY = 0;
+            let sheetCurrentY = 0;
+            let isSheetDragging = false;
+            const startDrag = (y) => {
+                sheetStartY = y;
+                isSheetDragging = true;
+                if(sheetHeader) sheetHeader.style.cursor = 'grabbing';
+            };
+            const moveDrag = (y) => {
+                if (!isSheetDragging) return;
+                const deltaY = y - sheetStartY;
+                // Dragging UP (negative delta) -> Expand
+                if (deltaY < -50 && !paymentSelectionContainer.classList.contains('sheet-expanded')) { 
+                    paymentSelectionContainer.classList.add('sheet-expanded');
+                    isSheetDragging = false; // Stop tracking once triggered
+                    if(sheetHeader) sheetHeader.style.cursor = 'grab';
+                } 
+                // Dragging DOWN (positive delta) -> Collapse
+                else if (deltaY > 50 && paymentSelectionContainer.classList.contains('sheet-expanded')) {
+                    paymentSelectionContainer.classList.remove('sheet-expanded');
+                    isSheetDragging = false;
+                    if(sheetHeader) sheetHeader.style.cursor = 'grab';
+                }
+            };
+            const endDrag = () => {
+                isSheetDragging = false;
+                if(sheetHeader) sheetHeader.style.cursor = 'grab';
+            };
+            if (sheetHeader) {
+                // Touch Events
+                sheetHeader.addEventListener('touchstart', (e) => startDrag(e.touches[0].clientY), { passive: true });
+                sheetHeader.addEventListener('touchmove', (e) => moveDrag(e.touches[0].clientY), { passive: true });
+                sheetHeader.addEventListener('touchend', endDrag);
+                // Mouse Events
+                sheetHeader.addEventListener('mousedown', (e) => startDrag(e.clientY));
+                
+                // Listen on window to catch moves outside the header
+                window.addEventListener('mousemove', (e) => {
+                    if(isSheetDragging) {
+                        e.preventDefault(); // Prevent text selection
+                        moveDrag(e.clientY);
+                    }
+                });
+                window.addEventListener('mouseup', endDrag);
+                
+                // Visual cue
+                sheetHeader.style.cursor = 'grab';
+            }
+            // Close button Logic
+            if (sheetCloseBtn) {
+                sheetCloseBtn.addEventListener('click', () => {
+                    // If expanded, collapse it first? Or close entirely? 
+                    // Usually 'X' closes the modal.
+                    if (paymentSelectionContainer.classList.contains('sheet-expanded')) {
+                        paymentSelectionContainer.classList.remove('sheet-expanded');
+                    }
+                    // Also close the sheet itself
+                    amountScreen.classList.remove('payment-mode-visible');
+                    updateAmountDisplay();
+                });
+            }
+    
+            const contactData = {
+                "Nirmal Zeta": { 
+                    bankingName: "Nirmal Stephen", 
+                    upiId: "nirmalst@okhdfcbank", 
+                    bankName: "HDFC Bank",
+                    bankLogo: "https://cdn.brandfetch.io/id78un23Wx/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B"
+                },
+                "Anoop S": { 
+                    bankingName: "Anoop Sethumadhavan", 
+                    upiId: "anoops@okicici", 
+                    bankName: "ICICI Bank",
+                    bankLogo: "https://cdn.brandfetch.io/idPJh9a61W/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B"
+                },
+                "Gopika Nair": { 
+                    bankingName: "Gopika G Nair", 
+                    upiId: "gopika.n@okaxis", 
+                    bankName: "Axis Bank",
+                    bankLogo: "https://cdn.brandfetch.io/id8P4-8kL0/w/134/h/134/theme/dark/icon.jpeg?c=1dxbfHSJFAPEGdCLU4o5B"
+                }
+            };
+            const triggerHaptic = (pattern = 10) => {
+                if (window.navigator && window.navigator.vibrate) {
+                    try {
+                        navigator.vibrate(pattern);
+                    } catch(e) {
+                        // Ignore haptic errors
+                    }
+                }
+            };
+            const debounce = (func, delay) => {
+                return (...args) => {
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(() => func.apply(this, args), delay);
+                };
+            };
+            
+            const showAmountScreenFor = (contactElement) => {
+                triggerHaptic();
+                currentAmount = '0';
+                currentNote = '';
+                noteInput.value = '';
+                // Updated add note link
+                addNoteLink.innerHTML = `+ Add note`;
+                noteContainer.classList.remove('note-added');
+                amountWordsDisplay.textContent = '';
+                amountWordsDisplay.style.opacity = 0;
+                expression = '0';
+                calculatorHint.textContent = '';
+                calculatorHint.style.opacity = 0;
+                if (metaThemeColor) {
+                    metaThemeColor.setAttribute('content', '#DBF0FF');
+                }
+                if (swipeKnob) {
+                    swipeKnob.style.left = '';
+                    swipeKnob.style.transition = '';
+                }
+                if (swipeTrail) {
+                    swipeTrail.style.width = '';
+                    swipeTrail.style.transition = '';
+                }
+                if (swipeTextDefault) {
+                    swipeTextDefault.style.opacity = '1';
+                }
+                const sourceAvatar = contactElement.querySelector('.avatar');
+                const sourceName = contactElement.querySelector('.contact-name').textContent;
+                const sourceTransaction = contactElement.querySelector('.transaction-info').textContent;
+                
+                // Get Source App Icon (from the contact list) to use in the Marquee
+                const sourceAppIconSrc = contactElement.querySelector('.payment-app-icon').src;
+                const data = contactData[sourceName] || { 
+                    bankingName: "Unknown", 
+                    upiId: "unknown@ok", 
+                    bankName: "Unknown Bank",
+                    bankLogo: "https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg"
+                };
+                // Store current contact data for success screen
+                currentContactData = { bankingName: data.bankingName, upiId: data.upiId };
+                recipientAvatar.innerHTML = sourceAvatar.innerHTML;
+                recipientAvatar.style.backgroundColor = sourceAvatar.style.backgroundColor;
+                recipientDisplayName.textContent = sourceName;
+                recipientBankingName.textContent = `${data.bankingName}`;
+                
+                // --- NEW: Update Marquee Content ---
+                
+                // Row 1: UPI ID
+                if(marqueeUpiText) marqueeUpiText.textContent = data.upiId;
+                if(marqueeUpiIcon) marqueeUpiIcon.src = sourceAppIconSrc;
+                // Row 2: Bank Name
+                if(marqueeBankText) marqueeBankText.textContent = `sending to ${data.bankName}`;
+                if(marqueeBankIcon) marqueeBankIcon.src = data.bankLogo;
+                // Row 3: Clone (matches Row 1)
+                if(marqueeUpiTextClone) marqueeUpiTextClone.textContent = data.upiId;
+                if(marqueeUpiIconClone) marqueeUpiIconClone.src = sourceAppIconSrc;
+                // Removed old upiIdTexts loop since we replaced that HTML structure
+                lastTransactionPill.innerHTML = `<span class="pill-text">Paid ₹100 yesterday</span>`;
+                
+                amountScreen.classList.add('active');
+                contactScreen.classList.remove('active');
+                amountScreen.classList.remove('history-visible', 'payment-mode-visible', 'is-processing', 'is-success');
+                
+                updateAmountDisplay();
+            };
+    
+            const goToContactScreen = () => {
+                contactScreen.classList.add('active');
+                amountScreen.classList.remove('active');
+                
+                if (metaThemeColor) {
+                    metaThemeColor.setAttribute('content', '#DBF0FF');
+                }
+                setTimeout(() => {
+                    amountScreen.classList.remove('is-success');
+                }, 400);
+            };
+            const toggleSecuritySheet = () => {
+                const isVisible = securityBottomSheet.classList.toggle('is-visible');
+                if (metaThemeColor) {
+                    metaThemeColor.setAttribute('content', isVisible ? '#859199' : defaultThemeColor);
+                }
+            };
+            if (securityUnit) {
+                securityUnit.addEventListener('click', toggleSecuritySheet);
+            }
+            
+            // Close payment sheet when clicking the backdrop
+            if (paymentModeBackdrop) {
+                paymentModeBackdrop.addEventListener('click', () => {
+                    amountScreen.classList.remove('payment-mode-visible');
+                    // Ensure expanded state is reset
+                    if (paymentSelectionContainer) {
+                        paymentSelectionContainer.classList.remove('sheet-expanded');
+                    }
+                    updateAmountDisplay();
+                });
+            }
+            if (bottomSheetBackdrop) {
+                bottomSheetBackdrop.addEventListener('click', toggleSecuritySheet);
+            }
+            if (okayBtn) {
+                okayBtn.addEventListener('click', toggleSecuritySheet);
+            }
+            contactItems.forEach(item => {
+                item.addEventListener('click', () => showAmountScreenFor(item));
+            });
+            backButton.addEventListener('click', goToContactScreen);
+            viewHomeBtn.addEventListener('click', goToContactScreen);
+            if(closeSuccessBtn) {
+                closeSuccessBtn.addEventListener('click', goToContactScreen);
+            }
+            if(viewHomeBtn) {
+                viewHomeBtn.addEventListener('click', goToContactScreen);
+            }
+            if (historyPanel) {
+                historyPanel.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('pay-again-btn')) {
+                        triggerHaptic(20);
+                        const historyItem = e.target.closest('.history-item');
+                        const amountText = historyItem.querySelector('.history-amount').textContent;
+                        const amount = amountText.match(/[\d,]+/);
+                        if (amount) {
+                            expression = amount[0].replace(/,/g, '');
+                            currentAmount = expression;
+                        }
+                        amountScreen.classList.remove('history-visible');
+                        amountScreen.classList.add('payment-mode-visible');
+                        updateAmountDisplay(false, true);
+                    }
+                });
+            }
+            const formatIndianNumber = (numStr) => {
+                if (!numStr) return '';
+                const parts = numStr.split('.');
+                let integerPart = parts[0];
+                const fractionalPart = parts.length > 1 ? '.' + parts[1] : '';
+                if (integerPart.length <= 3) return integerPart + fractionalPart;
+                const lastThree = integerPart.substring(integerPart.length - 3);
+                const otherNumbers = integerPart.substring(0, integerPart.length - 3);
+                const formattedOtherNumbers = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+                return formattedOtherNumbers + ',' + lastThree + fractionalPart;
+            };
+            const toIndianWords = (numStr) => {
+                let num = parseInt(numStr.replace(/,/g, ''), 10);
+                if (isNaN(num)) return '';
+                const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+                const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+                const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+                const numToWords = (n) => {
+                    if (n < 10) return ones[n];
+                    if (n < 20) return teens[n - 10];
+                    if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 !== 0 ? ' ' + ones[n % 10] : '');
+                    if (n < 1000) return ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 !== 0 ? ' ' + numToWords(n % 100) : '');
+                    return '';
+                };
+                if (num === 0) return 'Zero';
+                let words = '';
+                if (num >= 10000000) {
+                    words += numToWords(Math.floor(num / 10000000)) + ' Crore ';
+                    num %= 10000000;
+                }
+                if (num >= 100000) {
+                    words += numToWords(Math.floor(num / 100000)) + ' Lakh ';
+                    num %= 100000;
+                }
+                if (num >= 1000) {
+                    words += numToWords(Math.floor(num / 1000)) + ' Thousand ';
+                    num %= 1000;
+                }
+                if (num > 0) {
+                    words += numToWords(num);
+                }
+                return words.trim();
+            };
+    
+            const rebuildAmountSpans = (text, animateLastDigit, isBulkAnimate = false) => {
+                amountValueEl.innerHTML = '';
+                
+                const formattedText = String(text).replace(/([\d,.]+)/g, (match) => formatIndianNumber(match.replace(/,/g, '')));
+                const characters = formattedText.split('');
+                
+                characters.forEach((char, index) => {
+                    const span = document.createElement('span');
+                    span.textContent = char;
+                    if (/[\+\-\*\/]/.test(char)) span.classList.add('operator');
+                    else if (animateLastDigit && index === characters.length - 1) {
+                        span.classList.add('new-digit-anim');
+                    } 
+                    else if (isBulkAnimate && /\d/.test(char)) {
+                        span.classList.add('new-digit-anim');
+                        span.style.animationDelay = `${index * 50}ms`;
+                    }
+                    amountValueEl.appendChild(span);
+                });
+                
+                if (expression === '0' && !isBulkAnimate) {
+                    amountValueEl.before(cursor);
+                } else {
+                    amountValueEl.appendChild(cursor);
+                }
+            };
+            const calculateExpression = (exp) => {
+                try {
+                    // Replaced unsafe 'new Function' with simple parser for + operator and numbers
+                    // This fixes Content Security Policy (CSP) blocking issues
+                    const sanitized = String(exp).replace(/[^-()\d/*+.]/g, '');
+                    
+                    // Simple case: Just a number
+                    if (!/[\+\-\*\/]/.test(sanitized)) {
+                        return parseFloat(sanitized);
+                    }
+                    // Since only + is on the UI keypad, split by + and sum
+                    // Robust enough for this prototype
+                    const numbers = sanitized.split('+').map(n => parseFloat(n));
+                    if (numbers.some(isNaN)) return null;
+                    
+                    return numbers.reduce((a, b) => a + b, 0);
+                } catch (e) {
+                    return null;
+                }
+            };
+            const triggerEmojiBurst = (note) => {
+                const lowerCaseNote = note.toLowerCase();
+                let emojiToBurst = null;
+                for (const emoji in emojiKeywordMap) {
+                    if (emojiKeywordMap[emoji].some(keyword => lowerCaseNote.includes(keyword))) {
+                        emojiToBurst = emoji;
+                        break;
+                    }
+                }
+                if (emojiToBurst) {
+                    for (let i = 0; i < 2; i++) {
+                        const emojiEl = document.createElement('div');
+                        emojiEl.classList.add('emoji-burst');
+                        emojiEl.textContent = emojiToBurst;
+                        const randomXStart = (Math.random() - 0.5) * 100;
+                        const randomXEnd = (Math.random() - 0.5) * 200;
+                        const randomDelay = Math.random() * 0.4;
+                        const randomDuration = 1.8 + Math.random() * 0.5;
+                        const randomRotate = (Math.random() - 0.5) * 60;
+                        emojiEl.style.setProperty('--x-start', `${randomXStart}px`);
+                        emojiEl.style.setProperty('--x-end', `${randomXEnd}px`);
+                        emojiEl.style.transform = `translateX(${randomXStart}px) rotate(${randomRotate}deg)`;
+                        emojiEl.style.animation = `float-up-and-fade ${randomDuration}s ${randomDelay}s ease-out forwards`;
+                        
+                        emojiBurstContainer.appendChild(emojiEl);
+                        setTimeout(() => {
+                            emojiEl.remove();
+                        }, (randomDuration + randomDelay) * 2000);
+                    }
+                }
+            };
+            const updateAmountDisplay = (animateLastDigit = false, isBulkAnimate = false) => {
+                const isInputActive = !amountScreen.classList.contains('history-visible') && 
+                                    !amountScreen.classList.contains('payment-mode-visible') &&
+                                    !amountScreen.classList.contains('note-input-active');
+                if (cursor) cursor.style.opacity = isInputActive ? 1 : 0;
+                amountValueEl.classList.toggle('default-zero', expression === '0' && !isBulkAnimate);
+                rebuildAmountSpans(expression, animateLastDigit, isBulkAnimate);
+                
+                const calculatedResult = calculateExpression(expression);
+                // Ensure button enables correctly
+                proceedButton.disabled = calculatedResult === null || isNaN(calculatedResult) || calculatedResult <= 0;
+                
+                // Update sticky header amount
+                if (stickyAmount) {
+                    const finalAmount = calculatedResult !== null ? String(calculatedResult) : expression;
+                    stickyAmount.textContent = "₹" + formatIndianNumber(finalAmount);
+                }
+            
+                if (expression.includes('+') && /\d$/.test(expression)) {
+                    calculatorHint.textContent = "Tap 'Proceed' to see the total";
+                    calculatorHint.style.opacity = 1;
+                    calculatorHint.style.display = 'block'; // Ensure hint is visible in layout
+                    amountWordsDisplay.style.display = 'none'; // Ensure words are hidden
+                } else {
+                    calculatorHint.style.opacity = 0;
+                    calculatorHint.style.display = 'none'; // Hide from layout
+                }
+            };
+            const calculateAndDisplay = () => {
+                const result = calculateExpression(expression);
+                if (result !== null) {
+                    currentAmount = String(result);
+                    expression = currentAmount;
+                    updateAmountDisplay(false, true);
+                }
+            };
+            const debouncedCalculate = debounce(calculateAndDisplay, 700);
+            
+            numpad.addEventListener('click', (e) => {
+                amountWordsDisplay.style.opacity = 0;
+                amountWordsDisplay.style.display = 'none'; // Hide from layout on typing
+                const key = e.target.closest('.numpad-key');
+                if (!key) return;
+                const keyValue = key.dataset.key || key.textContent.trim();
+                let animateDigit = false;
+                if (key.id === 'numpad-backspace') {
+                    triggerHaptic(3);
+                    expression = String(expression).slice(0, -1) || '0';
+                } else {
+                    if (expression.length > 20) return;
+                    
+                    if (/\d/.test(keyValue)) {
+                        const parts = expression.split(/[\+\-\*\/]/);
+                        const currentNumberStr = parts[parts.length - 1];
+                        if (currentNumberStr.length >= 6 && !currentNumberStr.includes('.')) {
+                            amountValueEl.classList.add('input-limit-wobble');
+                            setTimeout(() => amountValueEl.classList.remove('input-limit-wobble'), 300);
+                            return;
+                        }
+                    }
+                    
+                    if (key.classList.contains('operator')) {
+                        triggerHaptic(10);
+                        if (/[\+\-\*\/]$/.test(expression)) {
+                            expression = expression.slice(0, -1) + keyValue;
+                        } else {
+                            expression += keyValue;
+                        }
+                    } else {
+                        triggerHaptic(5);
+                        if (expression === '0' && keyValue !== '.') {
+                            expression = keyValue;
+                        } else {
+                            expression += keyValue;
+                        }
+                        animateDigit = true;
+                    }
+                }
+                
+                updateAmountDisplay(animateDigit);
+            });
+    
+            let touchStartY = 0;
+            const swipeThreshold = 50;
+            const toggleHistory = (forceState) => { amountScreen.classList.toggle('history-visible', forceState); updateAmountDisplay(); };
+            
+            if (swipeHandle) swipeHandle.addEventListener('click', toggleHistory);
+            if (historySwipeIndicator) historySwipeIndicator.addEventListener('click', toggleHistory);
+            if (lastTransactionPill) lastTransactionPill.addEventListener('click', toggleHistory);
+            const handleTouchStart = (e) => { 
+                // Disable history swipe if payment mode is active (scrolling takes priority)
+                if (amountScreen.classList.contains('payment-mode-visible')) return;
+                touchStartY = e.touches[0].clientY; 
+            };
+            
+            const handleTouchEnd = (e) => {
+                if (amountScreen.classList.contains('payment-mode-visible')) return;
+                const deltaY = e.changedTouches[0].clientY - touchStartY;
+                if (deltaY > swipeThreshold) toggleHistory(true);
+                else if (deltaY < -swipeThreshold) toggleHistory(false);
+            };
+            
+            const swipeableElements = [paymentCard, lastTransactionPill, historySwipeIndicator, swipeHandle];
+            swipeableElements.forEach(el => {
+                if (el) {
+                    el.addEventListener('touchstart', handleTouchStart, { passive: true });
+                    el.addEventListener('touchend', handleTouchEnd, { passive: true });
+                }
+            });
+            
+            proceedButton.addEventListener('click', () => {
+                // Visual feedback immediately
+                proceedButton.classList.add('is-tapped');
+                
+                triggerHaptic(20);
+                
+                const wasExpression = /[\+\-\*\/]/.test(expression);
+                const finalAmount = calculateExpression(expression);
+                if (finalAmount === null || finalAmount <= 0) {
+                    proceedButton.classList.remove('is-tapped');
+                    return; 
+                }
+                
+                expression = String(finalAmount);
+                
+                if (expression.length > 4) {
+                    amountWordsDisplay.textContent = `${toIndianWords(expression)} Rupees`;
+                    amountWordsDisplay.style.opacity = 1;
+                    amountWordsDisplay.style.display = 'block'; // Show words
+                    calculatorHint.style.opacity = 0; 
+                    calculatorHint.style.display = 'none'; // Ensure hint is hidden
+                }
+                setTimeout(() => {
+                    proceedButton.classList.remove('is-tapped');
+                    // Force the UI state change first
+                    amountScreen.classList.add('payment-mode-visible');
+                    
+                    try {
+                        // --- UPDATE SHEET HEADER CONTENT ---
+                        const rawBankingName = recipientBankingName ? recipientBankingName.textContent : '';
+                        const bankingName = rawBankingName.replace('Banking name: ', '');
+                        
+                        if(sheetPayeeName) sheetPayeeName.textContent = bankingName;
+                        if(sheetPayeeAmount) sheetPayeeAmount.textContent = "₹" + formatIndianNumber(expression);
+                        
+                        // NEW: Update Sticky Header Contents (Pill format with recipient info)
+                        if(stickyName && recipientDisplayName) {
+                            stickyName.textContent = recipientDisplayName.textContent;
+                        }
+                        if(stickyAmount) stickyAmount.textContent = "₹" + formatIndianNumber(expression);
+                        // Use recipient's avatar
+                        if(stickyAvatar && recipientAvatar) {
+                            stickyAvatar.innerHTML = recipientAvatar.innerHTML;
+                            stickyAvatar.style.backgroundColor = recipientAvatar.style.backgroundColor;
+                        }
+                        if(sheetPayeeAvatar && recipientAvatar) {
+                            sheetPayeeAvatar.innerHTML = recipientAvatar.innerHTML;
+                            sheetPayeeAvatar.style.backgroundColor = recipientAvatar.style.backgroundColor;
+                        }
+                    } catch (e) {
+                        // Ignore UI update errors to ensure sheet opens
+                    }
+                    updateAmountDisplay(false, wasExpression); 
+                }, 150);
+            });
+            amountInputDisplay.addEventListener('click', () => {
+                if (amountScreen.classList.contains('payment-mode-visible')) {
+                    amountScreen.classList.remove('payment-mode-visible');
+                    updateAmountDisplay();
+                }
+            });
+            noteContainer.addEventListener('click', (e) => {
+                if (amountScreen.classList.contains('note-input-active') || amountScreen.classList.contains('is-success')) {
+                    return;
+                }
+                
+                amountScreen.classList.add('note-input-active');
+                noteInput.value = currentNote;
+                noteInput.style.display = 'block';
+                noteInput.focus();
+                updateAmountDisplay();
+            });
+            noteInput.addEventListener('blur', () => {
+                amountScreen.classList.remove('note-input-active');
+                currentNote = noteInput.value;
+                triggerEmojiBurst(currentNote);
+                
+                setTimeout(() => {
+                    noteInput.style.display = 'none';
+                    if (currentNote.trim() !== '') {
+                        addNoteLink.innerHTML = `${currentNote}`;
+                        noteContainer.classList.add('note-added');
+                    } else {
+                        addNoteLink.innerHTML = `+ Add note`;
+                        noteContainer.classList.remove('note-added');
+                    }
+                }, 100);
+            });
+            noteInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    noteInput.blur();
+                }
+            });
+            noteInput.addEventListener('input', (e) => {
+                const input = e.target;
+                const newSize = Math.max(input.value.length, 7);
+                input.setAttribute('size', newSize);
+            });
+    
+            let isDragging = false;
+            let startX = 0;
+            const handleSwipeEnd = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                const maxDrag = swipeButton.offsetWidth - swipeKnob.offsetWidth - 8;
+                const currentKnobPos = parseFloat(swipeKnob.style.left || '4') - 4;
+                swipeKnob.style.transition = 'left 0.3s ease';
+                swipeTrail.style.transition = 'width 0.3s ease';
+                if (currentKnobPos >= maxDrag * 0.6) {
+                    swipeKnob.style.left = `${maxDrag + 4}px`;
+                    swipeTrail.style.width = '100%';
+                    swipeTextDefault.style.opacity = 0;
+                    setTimeout(() => {
+                        amountScreen.classList.add('is-processing');
+                        setTimeout(()=>{
+                            triggerHaptic(30);
+                            // if (lockSound) lockSound.play();
+                        }, 400)
+                    }, 150);
+                    setTimeout(() => {
+                        // if (paymentSuccessSound) {
+                        //     paymentSuccessSound.play();
+                        // }
+                    }, 2300);
+                    setTimeout(() => {
+                        // Update success recipient info
+                        if (successRecipientName) {
+                            successRecipientName.textContent = currentContactData.bankingName;
+                        }
+                        if (successRecipientUpi) {
+                            successRecipientUpi.textContent = '📦 ' + currentContactData.upiId;
+                        }
+                        
+                        // Update success amount display
+                        if(successAmountWhole && successAmountDecimal) {
+                            // Get the actual amount from expression (calculate if it has operators)
+                            let finalAmount = expression;
+                            const calculatedResult = calculateExpression(expression);
+                            if (calculatedResult !== null) {
+                                finalAmount = String(calculatedResult);
+                            }
+                            
+                            const amountNum = parseFloat(finalAmount);
+                            const wholePart = Math.floor(amountNum);
+                            const decimalPart = amountNum % 1;
+                            
+                            // Format whole part with Indian number system
+                            successAmountWhole.textContent = formatIndianNumber(wholePart.toString());
+                            
+                            // Show decimal only if it exists
+                            if (decimalPart > 0) {
+                                const decimalStr = decimalPart.toFixed(2).substring(1); // Gets ".XX"
+                                successAmountDecimal.textContent = decimalStr;
+                            } else {
+                                successAmountDecimal.textContent = '';
+                            }
+                        }
+                        amountScreen.classList.remove('is-processing');
+                        amountScreen.classList.add('is-success');
+                        if (metaThemeColor) {
+                            metaThemeColor.setAttribute('content', '#E0F3E6');
+                        }
+                        triggerHaptic([50, 50, 50]);
+                        // if (paymentSuccessSound) {
+                        //     paymentSuccessSound.play();
+                        // }
+                    }, 2500);
+                } else {
+                    swipeKnob.style.left = '4px';
+                    swipeTrail.style.width = '0px';
+                    swipeTextDefault.style.opacity = 1;
+                }
+                window.removeEventListener('mousemove', handleSwipeMove);
+                window.removeEventListener('mouseup', handleSwipeEnd);
+                window.removeEventListener('touchmove', handleSwipeMove);
+                window.removeEventListener('touchend', handleSwipeEnd);
+            };
+            const handleSwipeMove = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                const moveX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                let deltaX = moveX - startX;
+                const maxDrag = swipeButton.offsetWidth - swipeKnob.offsetWidth - 8;
+                if (deltaX < 0) deltaX = 0;
+                if (deltaX > maxDrag) deltaX = maxDrag;
+                swipeKnob.style.left = `${4 + deltaX}px`;
+                swipeTrail.style.width = `${4 + deltaX + (swipeKnob.offsetWidth / 2)}px`;
+                const opacity = 1 - (deltaX / (maxDrag * 0.7));
+                swipeTextDefault.style.opacity = opacity < 0 ? 0 : opacity;
+            };
+            const handleSwipeStart = (e) => {
+                if (amountScreen.classList.contains('is-processing') || amountScreen.classList.contains('is-success')) return;
+                triggerHaptic(10);
+                isDragging = true;
+                startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                swipeKnob.style.transition = 'none';
+                swipeTrail.style.transition = 'none';
+                window.addEventListener('mousemove', handleSwipeMove);
+                window.addEventListener('mouseup', handleSwipeEnd);
+                window.addEventListener('touchmove', handleSwipeMove, { passive: false });
+                window.addEventListener('touchend', handleSwipeEnd);
+            };
+            if (swipeKnob) {
+                swipeKnob.addEventListener('mousedown', handleSwipeStart);
+                swipeKnob.addEventListener('touchstart', handleSwipeStart, { passive: true });
+            }
+    
+            updateAmountDisplay();
+            contactScreen.classList.add('active');
+        });
+    </script>
+</body>
+</html>
